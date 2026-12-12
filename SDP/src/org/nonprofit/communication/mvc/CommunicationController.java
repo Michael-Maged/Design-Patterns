@@ -8,7 +8,7 @@ import org.nonprofit.core.model.Audience;
 import org.nonprofit.core.model.ContactPreference;
 import org.nonprofit.core.model.Person;
 import org.nonprofit.communication.model.CommunicationService;
-import org.nonprofit.communication.model.Message;
+import org.nonprofit.communication.model.SentMessage;
 
 /**
  * MVC pattern (controller): takes the user's menu choice from the
@@ -61,6 +61,7 @@ public class CommunicationController {
                     case 2: sendToPerson(); break;
                     case 3: messageEventAttendees(); break;
                     case 4: view.showLog(service.getLog()); break;
+                    case 5: testChannel(); break;
                     case 0: running = false; break;
                     default: view.showError("Please choose a number from the menu.");
                 }
@@ -123,6 +124,18 @@ public class CommunicationController {
         ContactPreference forced = channel.isEmpty() ? null : parseContact(channel);
         int reached = service.broadcast(attendees, subject, text, urgent, forced);
         view.showMessage("Reached " + reached + " of the " + attendees.size() + " attendee(s) of " + id + ".");
+    }
+
+    /** Sends a sample message through one provider (ADAPTER) and says which provider handled it. */
+    private void testChannel() {
+        view.showChannels(service.channelNames());
+        ContactPreference channel = parseContact(view.ask("Channel to test (email / sms / social)"));
+        if (service.testChannel(channel)) {
+            List<SentMessage> log = service.getLog();
+            view.showMessage("Test sent through " + log.get(log.size() - 1).getChannel() + ".");
+        } else {
+            view.showError("The test message was not sent.");
+        }
     }
 
     // ---- Turning what the user typed into values ----

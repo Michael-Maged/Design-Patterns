@@ -3,7 +3,6 @@ package org.nonprofit.communication.mvc;
 import java.io.PrintStream;
 import java.util.List;
 import java.util.Scanner;
-import org.nonprofit.communication.model.Message;
 import org.nonprofit.communication.model.SentMessage;
 
 /**
@@ -38,6 +37,7 @@ public class CommunicationView {
         out.println(" 2. Send a message to one person");
         out.println(" 3. Message the attendees of one event");
         out.println(" 4. Show the message log");
+        out.println(" 5. Test a channel");
         out.println(" 0. " + zeroLabel);
         return askNumber("Choose");
     }
@@ -75,6 +75,14 @@ public class CommunicationView {
         }
         for (SentMessage message : log) {
             out.println("  " + message);
+        }
+    }
+
+    /** The channels on offer, each with the provider behind it. */
+    public void showChannels(List<String> names) {
+        out.println("Channels:");
+        for (String name : names) {
+            out.println("  - " + name);
         }
     }
 

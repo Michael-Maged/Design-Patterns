@@ -143,6 +143,11 @@ public class NonProfitFacade {
         return store.getCommunicationService().broadcast(store.membersOf(group), subject, text, urgent);
     }
 
+    /** Sends a sample message through one channel's provider. @return true if the provider accepted it */
+    public boolean testChannel(ContactPreference channel) {
+        return store.getCommunicationService().testChannel(channel);
+    }
+
     // ===================== Jobs that need several modules =====================
 
     /**

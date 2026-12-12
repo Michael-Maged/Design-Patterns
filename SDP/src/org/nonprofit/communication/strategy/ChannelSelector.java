@@ -1,5 +1,7 @@
 package org.nonprofit.communication.strategy;
 
+import java.util.List;
+
 import org.nonprofit.communication.adapter.FacebookAdapter;
 import org.nonprofit.communication.adapter.SendGridEmailAdapter;
 import org.nonprofit.communication.adapter.TwilioSmsAdapter;
@@ -26,6 +28,11 @@ public class ChannelSelector {
             new TwilioSmsAdapter(new TwilioClient("AC-demo-account", "+201000000000"));
     private final CommunicationChannel social =
             new FacebookAdapter(new FacebookGraphApi("demo-page-token"), "NonProfitPage");
+
+    /** Every channel on offer (one adapter per provider), e-mail first. */
+    public List<CommunicationChannel> channels() {
+        return List.of(email, sms, social);
+    }
 
     /** The channel for a menu choice or a recipient preference. */
     public CommunicationChannel channelFor(ContactPreference preference) {
