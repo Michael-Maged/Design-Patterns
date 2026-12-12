@@ -40,6 +40,12 @@ package "org.nonprofit.gui.admin (JavaFX)" #FCE4EC {
   class LoginScreen
 }
 
+package "org.nonprofit.gui.communication (JavaFX)" #E8F5E9 {
+  class CommunicationAdminTab <<Controller>>
+  class CommunicationAdminPanel <<View>>
+}
+class CommunicationService <<Model>>
+
 class NonProfitFacade <<Facade>>
 
 LoginController --> LoginView
@@ -48,6 +54,9 @@ AdminMenuController --> AdminMenuView
 AdminMenuController --> NonProfitFacade
 AdminTab <|.. DashboardTab
 AdminTab <|.. UsersTab
+AdminTab <|.. CommunicationAdminTab
+CommunicationAdminTab --> CommunicationAdminPanel
+CommunicationAdminTab --> CommunicationService
 AdminPanel o-- "*" AdminTab
 UsersTab --> UsersPanel
 UsersTab --> NonProfitFacade

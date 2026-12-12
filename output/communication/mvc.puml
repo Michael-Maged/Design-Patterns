@@ -4,6 +4,7 @@
 ' Generated on: 2026-11-04T12:23:17.175212000
 
 @startuml communication_mvc
+' Updated by hand on 2026-12-12: menu option 5, Test a channel (showChannels).
 ' Folder org.nonprofit.communication.mvc: every class in this package with its members.
 ' Generated from the Java source; classes from other packages are shown by name only.
 ' Drawing rules: parents above children (realization for interfaces, generalization for classes);
@@ -42,6 +43,7 @@ package "org.nonprofit.communication.mvc" as here #FFF8E1 {
     +ask(prompt: String): String
     +askNumber(prompt: String): int
     +showLog(log: List<SentMessage>): void
+    +showChannels(names: List<String>): void
     +showMessage(message: String): void
     +showDeliveries(lines: List<String>): void
     +showError(message: String): void
