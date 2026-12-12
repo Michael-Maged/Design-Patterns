@@ -7,7 +7,8 @@
 ' Whole system: every module (org.nonprofit.*) with its pattern packages and their classes.
 ' Generated from the Java source. One dashed arrow per module dependency (a module imports
 ' the other); runner classes (demos, App) and the JavaFX gui package are left out.
-' Updated by hand on 2026-12-12: app.facade, app.admin and core.security added.
+' Updated by hand on 2026-12-12: app.facade, app.admin and core.security added;
+' communication.adapter added.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -57,6 +58,7 @@ package "org.nonprofit.communication" as m_communication {
   rectangle "<b>model</b>\n<size:10>MVC Model (service and data)</size>\n----\nCommunicationService\nMessage\nSentMessage" as communication_model #F3EEF8
   rectangle "<b>decorator</b>\n<size:10>DECORATOR</size>\n----\nMessageContent\nContentDecorator\nFooterDecorator\nPlainContent\nSignatureDecorator\nUrgentTagDecorator" as communication_decorator #FCE4EC
   rectangle "<b>strategy</b>\n<size:10>STRATEGY</size>\n----\nCommunicationChannel\nChannelSelector\nEmailChannel\nSmsChannel\nSocialMediaChannel" as communication_strategy #EAF2FB
+  rectangle "<b>adapter</b>\n<size:10>ADAPTER</size>\n----\nSendGridEmailAdapter\nTwilioSmsAdapter\nFacebookAdapter\n<i>external:</i> SendGridClient\nTwilioClient, TwilioResponse\nFacebookGraphApi" as communication_adapter #E8F5E9
 }
 package "org.nonprofit.core" as m_core {
   rectangle "<b>model</b>\n<size:10>shared people model</size>\n----\nAudience\nPerson\nContactPreference" as core_model #F3EEF8
@@ -85,7 +87,8 @@ beneficiary_templatemethod -[hidden]down- core_observer
 communication_mvc -[hidden]down- communication_model
 communication_model -[hidden]down- communication_decorator
 communication_decorator -[hidden]down- communication_strategy
-communication_strategy -[hidden]down- core_observer
+communication_strategy -[hidden]down- communication_adapter
+communication_adapter -[hidden]down- core_observer
 
 m_app ..> m_beneficiary
 m_app ..> m_communication

@@ -1,0 +1,123 @@
+' Written by hand from the Java source on 2026-12-12.
+
+@startuml communication_adapter
+' Folder org.nonprofit.communication.adapter (+ adapter.external): the ADAPTER pattern.
+' Every class in the two packages with its members; classes from other packages by name only.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 60
+skinparam noteBackgroundColor #FFFDE7
+hide circle
+hide empty members
+title communication / adapter  (ADAPTER)
+top to bottom direction
+
+package "org.nonprofit.communication.strategy" as client #EAF2FB {
+  class ChannelSelector <<Client>> {
+    -email: CommunicationChannel
+    -sms: CommunicationChannel
+    -social: CommunicationChannel
+    --
+    +channels(): List<CommunicationChannel>
+    +channelFor(preference: ContactPreference): CommunicationChannel
+    +channelFor(person: Person): CommunicationChannel
+  }
+  interface CommunicationChannel <<Target>> {
+    +{abstract} send(message: Message): String
+    +{abstract} name(): String
+    +decorate(content: MessageContent, organisation: String): MessageContent
+  }
+}
+
+package "org.nonprofit.communication.adapter" as here #E8F5E9 {
+  class SendGridEmailAdapter <<Adapter>> {
+    -client: SendGridClient
+    -fromAddress: String
+    --
+    +SendGridEmailAdapter(client: SendGridClient, fromAddress: String)
+    +send(message: Message): String
+    +name(): String
+    +decorate(content: MessageContent, organisation: String): MessageContent
+    ~{static} toHtml(body: String): String
+  }
+  class TwilioSmsAdapter <<Adapter>> {
+    ~{static} MAX_LENGTH: int
+    -client: TwilioClient
+    --
+    +TwilioSmsAdapter(client: TwilioClient)
+    +send(message: Message): String
+    +name(): String
+  }
+  class FacebookAdapter <<Adapter>> {
+    -api: FacebookGraphApi
+    -pageId: String
+    --
+    +FacebookAdapter(api: FacebookGraphApi, pageId: String)
+    +send(message: Message): String
+    +name(): String
+    +decorate(content: MessageContent, organisation: String): MessageContent
+  }
+}
+
+package "org.nonprofit.communication.adapter.external  (third-party stand-ins)" as ext #F5F5F5 {
+  class SendGridClient <<Adaptee>> {
+    +{static} ACCEPTED: int
+    +{static} BAD_REQUEST: int
+    +{static} UNAUTHORIZED: int
+    -apiKey: String
+    -mailsAccepted: int
+    --
+    +SendGridClient(apiKey: String)
+    +sendMail(from: String, to: String, subject: String, html: String): int
+    +getMailsAccepted(): int
+  }
+  class TwilioClient <<Adaptee>> {
+    -accountSid: String
+    -fromNumber: String
+    -nextId: int
+    --
+    +TwilioClient(accountSid: String, fromNumber: String)
+    +createMessage(toNumber: String, body: String): TwilioResponse
+    +getFromNumber(): String
+  }
+  class TwilioResponse {
+    -sid: String
+    -status: String
+    -to: String
+    -errorMessage: String
+    --
+    +getSid(): String
+    +getStatus(): String
+    +getTo(): String
+    +getErrorMessage(): String
+  }
+  class FacebookGraphApi <<Adaptee>> {
+    -accessToken: String
+    -nextPost: int
+    --
+    +FacebookGraphApi(accessToken: String)
+    +postToPage(pageId: String, payload: Map<String, String>): Map<String, String>
+  }
+}
+
+ChannelSelector --> "1" CommunicationChannel : email, sms, social
+SendGridEmailAdapter .up.|> CommunicationChannel
+TwilioSmsAdapter .up.|> CommunicationChannel
+FacebookAdapter .up.|> CommunicationChannel
+SendGridEmailAdapter --> "1" SendGridClient : client
+TwilioSmsAdapter --> "1" TwilioClient : client
+FacebookAdapter --> "1" FacebookGraphApi : api
+TwilioClient ..> TwilioResponse : returns
+
+note as N1
+  <b>ADAPTER</b> (object adapter): each adapter implements our
+  CommunicationChannel (Target) and wraps one third-party client
+  (Adaptee) that we cannot change. send(Message) is translated to
+  sendMail / createMessage / postToPage, and each library's way of
+  failing (status code, "failed" response, "error" key) becomes the
+  IllegalArgumentException our code expects.
+  ChannelSelector, CommunicationService, Strategy and Decorator
+  only see CommunicationChannel, so they did not change.
+end note
+@enduml

@@ -23,6 +23,6 @@ public class SentMessage {
 
     @Override
     public String toString() {
-        return String.format("%tF %<tR  %-9s -> %-14s %s", time, channel, recipient, subject);
+        return String.format("%tF %<tR  %-17s -> %-14s %s", time, channel, recipient, subject);
     }
 }

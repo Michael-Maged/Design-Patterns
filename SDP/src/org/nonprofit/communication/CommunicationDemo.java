@@ -69,7 +69,18 @@ public class CommunicationDemo {
                 "First Aid Basics moved from Room 4B to Room 7A", null, workshopAttendees));
         show(comms);
 
-        heading("6. Communication log");
+        heading("6. ADAPTER - SendGrid, Twilio and Facebook behind our CommunicationChannel");
+        System.out.println("  Channels on offer: " + String.join(", ", comms.channelNames()));
+        for (ContactPreference channel : ContactPreference.values()) {
+            comms.testChannel(channel);
+        }
+        show(comms);
+        System.out.println("  SendGrid answers a bad address with status 400; the adapter turns that into our error:");
+        Person typo = new Contact("P-7", "Laila Samir", "laila.example.org", null, ContactPreference.EMAIL);
+        comms.send(typo, "Hello", "Thanks for supporting our winter drive.", false, null);
+        show(comms);
+
+        heading("7. Communication log (the channel column names the provider)");
         comms.getLog().forEach(entry -> System.out.println("  " + entry));
     }
 

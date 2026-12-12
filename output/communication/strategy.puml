@@ -4,6 +4,7 @@
 ' Generated on: 2026-11-04T12:23:17.175212000
 
 @startuml communication_strategy
+' Updated by hand on 2026-12-12: ChannelSelector now hands out the ADAPTER channels (see adapter.puml).
 ' Folder org.nonprofit.communication.strategy: every class in this package with its members.
 ' Generated from the Java source; classes from other packages are shown by name only.
 ' Drawing rules: parents above children (realization for interfaces, generalization for classes);
@@ -32,6 +33,7 @@ package "org.nonprofit.communication.strategy" as here #EAF2FB {
     -sms: CommunicationChannel
     -social: CommunicationChannel
     --
+    +channels(): List<CommunicationChannel>
     +channelFor(preference: ContactPreference): CommunicationChannel
     +channelFor(person: Person): CommunicationChannel
   }
@@ -63,7 +65,10 @@ ChannelSelector --> "1" CommunicationChannel : email, sms, social
 
 note as N1
   <b>STRATEGY</b>: CommunicationChannel; ChannelSelector picks
-  Email / Sms / SocialMedia from the person's preferred
+  the e-mail / SMS / social channel from the person's preferred
   contact (falls back to one they have details for).
+  Since Phase 2 the channels it holds are the ADAPTERS
+  (SendGrid / Twilio / Facebook, see adapter.puml); Email /
+  Sms / SocialMediaChannel are the original concrete strategies.
 end note
 @enduml

@@ -4,6 +4,7 @@
 ' Generated on: 2026-11-04T12:23:17.175212000
 
 @startuml communication
+' Updated by hand on 2026-12-12: adapter and adapter.external packages added.
 ' Module org.nonprofit.communication: every pattern package with its classes (members hidden).
 ' Generated from the Java source; each package has its own detailed diagram in
 ' output/communication/<package>.puml. Demo and runner classes are left out.
@@ -47,6 +48,17 @@ package "org.nonprofit.communication.strategy  (STRATEGY)" as f_strategy #EAF2FB
   class SmsChannel <<ConcreteStrategy>>
   class SocialMediaChannel <<ConcreteStrategy>>
 }
+package "org.nonprofit.communication.adapter  (ADAPTER)" as f_adapter #E8F5E9 {
+  class FacebookAdapter <<Adapter>>
+  class SendGridEmailAdapter <<Adapter>>
+  class TwilioSmsAdapter <<Adapter>>
+}
+package "org.nonprofit.communication.adapter.external  (ADAPTER adaptees)" as f_external #F1F8E9 {
+  class FacebookGraphApi <<Adaptee>>
+  class SendGridClient <<Adaptee>>
+  class TwilioClient <<Adaptee>>
+  class TwilioResponse
+}
 package "org.nonprofit.core.model" as ext0 #F5F5F5 {
   abstract class Person
 }
@@ -57,6 +69,9 @@ package "org.nonprofit.core.observer" as ext1 #F5F5F5 {
 CommunicationService .up.|> SystemObserver
 ContentDecorator .up.|> MessageContent
 EmailChannel .up.|> CommunicationChannel
+FacebookAdapter .up.|> CommunicationChannel
+SendGridEmailAdapter .up.|> CommunicationChannel
+TwilioSmsAdapter .up.|> CommunicationChannel
 FooterDecorator -up-|> ContentDecorator
 PlainContent .up.|> MessageContent
 SignatureDecorator -up-|> ContentDecorator
@@ -68,4 +83,7 @@ CommunicationController --> "1" CommunicationService
 CommunicationController --> "1" CommunicationView
 ContentDecorator --> "1" MessageContent
 Message --> "1" Person
+FacebookAdapter --> "1" FacebookGraphApi
+SendGridEmailAdapter --> "1" SendGridClient
+TwilioSmsAdapter --> "1" TwilioClient
 @enduml

@@ -16,6 +16,7 @@ import org.nonprofit.gui.admin.UsersTab;
 import org.nonprofit.gui.beneficiary.BeneficiaryGuiController;
 import org.nonprofit.gui.common.Dialogs;
 import org.nonprofit.gui.common.NotificationFeed;
+import org.nonprofit.gui.communication.CommunicationAdminTab;
 import org.nonprofit.gui.communication.CommunicationGuiController;
 import org.nonprofit.gui.donation.DonationGuiController;
 import org.nonprofit.gui.event.EventGuiController;
@@ -85,6 +86,7 @@ public class MainWindow {
             List<AdminTab> adminTabs = new ArrayList<>();
             adminTabs.add(new DashboardTab(facade));
             adminTabs.add(new UsersTab(facade, dialogs));
+            adminTabs.add(new CommunicationAdminTab(facade.communication(), dialogs));
             // ======================================================
             AdminPanel admin = new AdminPanel(adminTabs);
             addModule("Admin", admin.getRoot(), admin::refresh);

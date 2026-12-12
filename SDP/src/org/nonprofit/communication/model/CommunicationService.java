@@ -34,6 +34,9 @@ import org.nonprofit.communication.decorator.UrgentTagDecorator;
  * shows it after {@link #takeOutput()}.
  */
 public class CommunicationService implements SystemObserver {
+    /** Who {@link #testChannel} writes to: has an address for every channel. */
+    private static final Person TEST_CONTACT = new TestContact();
+
     private final String organisation;
     private final ChannelSelector selector = new ChannelSelector();
     private final List<SentMessage> log = new ArrayList<>();
@@ -98,6 +101,35 @@ public class CommunicationService implements SystemObserver {
     }
 
     /**
+     * ADAPTER in use: sends a sample message through the provider behind one
+     * channel (SendGrid, Twilio or Facebook) to a built-in test contact, so an
+     * admin can check it works. It is logged like any other message.
+     *
+     * @return true if the provider accepted it
+     */
+    public boolean testChannel(ContactPreference channel) {
+        if (channel == null) {
+            throw new IllegalArgumentException("Choose a channel to test");
+        }
+        return send(TEST_CONTACT, "Channel test",
+                "This is a test message from the admin page. No action needed.", false, channel);
+    }
+
+    /** The channel used for a contact method, with its provider, e.g. EMAIL to "Email (SendGrid)". */
+    public String channelNameFor(ContactPreference channel) {
+        return selector.channelFor(channel).name();
+    }
+
+    /** Names of the channels on offer, each with its provider, e.g. "Email (SendGrid)". */
+    public List<String> channelNames() {
+        List<String> names = new ArrayList<>();
+        for (CommunicationChannel channel : selector.channels()) {
+            names.add(channel.name());
+        }
+        return names;
+    }
+
+    /**
      * DECORATOR in use: tag if urgent, then whatever the channel adds (signature,
      * legal footer). The channel is used only through its interface (STRATEGY).
      */
@@ -121,6 +153,13 @@ public class CommunicationService implements SystemObserver {
         List<String> lines = List.copyOf(outbox);
         outbox.clear();
         return lines;
+    }
+
+    /** The recipient of channel tests; not stored anywhere else in the system. */
+    private static final class TestContact extends Person {
+        TestContact() {
+            super("TEST", "Test Recipient", "test@nonprofit.org", "+201000000099", ContactPreference.EMAIL);
+        }
     }
 
     private static String subjectFor(SystemEventType type) {
