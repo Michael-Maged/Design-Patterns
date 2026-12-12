@@ -27,13 +27,13 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 | Rubric item (1 mark each) | Status | Owner |
 |---|---|---|
 | Command Pattern | ❌ Missing | **Student 4**: Beneficiary |
-| Adapter Pattern | ❌ Missing | **Student 5**: Communication |
+| Adapter Pattern | ✅ Done | **Student 5**: Communication (SendGrid / Twilio / Facebook adapters) |
 | Façade Pattern | ✅ Done | **Student 3**: Core / App (`NonProfitFacade`) |
 | Template Method Pattern | ✅ Done | Donation, Volunteer, Beneficiary (Students 1, 2, 4 defend it) |
 | Iterator Pattern | ❌ Missing | **Student 2**: Volunteer |
 | State Pattern | ❌ Missing | **Student 6**: Event |
 | Proxy Pattern | ❌ Missing | **Student 1**: Donation |
-| Admin Pages | ⚠️ Partial | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ⏳ **Every other student** adds their module's admin tab. |
+| Admin Pages | ⚠️ Partial | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ✅ **Student 5**: Communication tab. ⏳ **Every other student** adds their module's admin tab. |
 | Core module management | ✅ Done | **Student 3**: facade, wiring every module together |
 | All system working | ⚠️ Partial | **Everyone**. Student 3 runs the final end-to-end check. |
 
@@ -246,9 +246,17 @@ The `external/` classes must **not** know about our interfaces. They stand in fo
 ### Admin tab: "Communication"
 A **"Test channel"** button that sends a sample message through a chosen adapter, and a log showing which provider (SendGrid / Twilio / Facebook) sent each message.
 
+### Phase 2 status: built (branch `communication-2`)
+- **Adaptees** (`adapter/external/`): `SendGridClient` answers with a status code (202 / 400 / 401), `TwilioClient` with a `TwilioResponse` (`queued` / `failed`), `FacebookGraphApi` with a map holding `id` or `error`. They import nothing of ours.
+- **Adapters** (`adapter/`): each turns `send(Message)` into its client's call (HTML body for SendGrid, one 160-character text for Twilio, a payload map for Facebook) and turns the client's failure into the `IllegalArgumentException` our code expects. `name()` says which provider sent it: `Email (SendGrid)`, `SMS (Twilio)`, `Social (Facebook)`.
+- **Wiring:** `ChannelSelector` hands out the three adapters in place of `EmailChannel` / `SmsChannel` / `SocialMediaChannel` (kept as the original concrete strategies). `CommunicationService`, Strategy and Decorator did not change.
+- **Test a channel:** `CommunicationService.testChannel(ContactPreference)` sends a sample to a built-in test contact; also `NonProfitFacade.testChannel(...)` (for the "Adapter send" demo section), console menu option **5. Test a channel**, and the GUI admin tab `gui.communication.CommunicationAdminTab` (channel picker, Test channel, provider log with a count per provider).
+- **Demo:** `CommunicationDemo` section 6 sends through each provider and shows SendGrid's status 400 becoming a skipped message.
+- **Diagrams:** `output/communication/adapter.puml` added; `strategy`, `model`, `mvc`, `communication`, `overall/overall` and `app/admin` updated. The `.svg` files still need regenerating.
+
 ### Done when
-- [ ] Messages go out through the three adapters, and the log shows which provider sent each one.
-- [ ] `output/communication/adapter.puml` diagram added.
+- [x] Messages go out through the three adapters, and the log shows which provider sent each one.
+- [x] `output/communication/adapter.puml` diagram added.
 
 **How to explain it:** *"The adapter converts an interface we can't change into the one our code expects. The rest of the system still only knows `CommunicationChannel`."*
 
