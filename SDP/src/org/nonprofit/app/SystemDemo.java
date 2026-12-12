@@ -316,7 +316,7 @@ public final class SystemDemo {
 
         heading("Message log (every message sent once)");
         for (SentMessage m : communication.getLog()) {
-            System.out.printf("  %-9s -> %-16s %s%n", m.getChannel(), m.getRecipient(), m.getSubject());
+            System.out.printf("  %-17s -> %-16s %s%n", m.getChannel(), m.getRecipient(), m.getSubject());
         }
     }
 

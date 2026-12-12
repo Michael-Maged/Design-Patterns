@@ -1,5 +1,11 @@
 package org.nonprofit.communication.strategy;
 
+import org.nonprofit.communication.adapter.FacebookAdapter;
+import org.nonprofit.communication.adapter.SendGridEmailAdapter;
+import org.nonprofit.communication.adapter.TwilioSmsAdapter;
+import org.nonprofit.communication.adapter.external.FacebookGraphApi;
+import org.nonprofit.communication.adapter.external.SendGridClient;
+import org.nonprofit.communication.adapter.external.TwilioClient;
 import org.nonprofit.core.model.ContactPreference;
 import org.nonprofit.core.model.Person;
 
@@ -7,11 +13,19 @@ import org.nonprofit.core.model.Person;
  * Chooses the channel (STRATEGY) for a recipient from their preferred
  * contact method. If that method has no address on file it falls back to
  * whichever one does, e-mail first.
+ *
+ * ADAPTER pattern (client side): the channels handed out are adapters around
+ * the SendGrid, Twilio and Facebook libraries. They are typed only as
+ * {@link CommunicationChannel}, so nothing that uses this selector knows a
+ * third-party library is behind them.
  */
 public class ChannelSelector {
-    private final CommunicationChannel email = new EmailChannel();
-    private final CommunicationChannel sms = new SmsChannel();
-    private final CommunicationChannel social = new SocialMediaChannel("Facebook");
+    private final CommunicationChannel email =
+            new SendGridEmailAdapter(new SendGridClient("SG.demo-key"), "no-reply@nonprofit.org");
+    private final CommunicationChannel sms =
+            new TwilioSmsAdapter(new TwilioClient("AC-demo-account", "+201000000000"));
+    private final CommunicationChannel social =
+            new FacebookAdapter(new FacebookGraphApi("demo-page-token"), "NonProfitPage");
 
     /** The channel for a menu choice or a recipient preference. */
     public CommunicationChannel channelFor(ContactPreference preference) {
