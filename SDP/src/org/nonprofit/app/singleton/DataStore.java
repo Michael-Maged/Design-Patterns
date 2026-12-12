@@ -6,6 +6,7 @@ import org.nonprofit.beneficiary.model.BeneficiaryService;
 import org.nonprofit.communication.model.CommunicationService;
 import org.nonprofit.core.model.Audience;
 import org.nonprofit.core.model.Person;
+import org.nonprofit.core.security.UserService;
 import org.nonprofit.donation.model.DonationService;
 import org.nonprofit.event.model.EventService;
 import org.nonprofit.volunteer.model.VolunteerService;
@@ -26,6 +27,9 @@ import org.nonprofit.volunteer.model.VolunteerService;
  * {@link #eventAudience}, which only hand out core types ({@link Person},
  * {@link Audience}).
  *
+ * The screens do not call this class directly any more: they go through
+ * {@link org.nonprofit.app.facade.NonProfitFacade}, which is built on it.
+ *
  * It lives in {@code org.nonprofit.app}, not in {@code core}, because it
  * must import every module and {@code core} must not depend on any of them.
  */
@@ -40,6 +44,7 @@ public final class DataStore {
     private final EventService eventService = new EventService();
     private final BeneficiaryService beneficiaryService = new BeneficiaryService();
     private final CommunicationService communicationService = new CommunicationService(ORGANISATION);
+    private final UserService userService = new UserService();
 
     private DataStore() {
         // URGENT_NEED goes to whoever volunteers at the moment it is raised.
@@ -65,6 +70,8 @@ public final class DataStore {
     public EventService getEventService() { return eventService; }
     public BeneficiaryService getBeneficiaryService() { return beneficiaryService; }
     public CommunicationService getCommunicationService() { return communicationService; }
+    /** The people who can sign in (admin pages and login). */
+    public UserService getUserService() { return userService; }
 
     // ---- Broadcast recipients ----
 

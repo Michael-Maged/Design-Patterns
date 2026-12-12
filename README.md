@@ -28,13 +28,13 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 |---|---|---|
 | Command Pattern | ❌ Missing | **Student 4**: Beneficiary |
 | Adapter Pattern | ❌ Missing | **Student 5**: Communication |
-| Façade Pattern | ❌ Missing | **Student 3**: Core / App |
+| Façade Pattern | ✅ Done | **Student 3**: Core / App (`NonProfitFacade`) |
 | Template Method Pattern | ✅ Done | Donation, Volunteer, Beneficiary (Students 1, 2, 4 defend it) |
 | Iterator Pattern | ❌ Missing | **Student 2**: Volunteer |
 | State Pattern | ❌ Missing | **Student 6**: Event |
 | Proxy Pattern | ❌ Missing | **Student 1**: Donation |
-| Admin Pages | ❌ Missing | **Student 3** builds the shell + login; **every student** adds their module's admin tab |
-| Core module management | ⚠️ Partial | **Student 3**: facade, wiring every module together |
+| Admin Pages | ⚠️ Partial | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ⏳ **Every other student** adds their module's admin tab. |
+| Core module management | ✅ Done | **Student 3**: facade, wiring every module together |
 | All system working | ⚠️ Partial | **Everyone**. Student 3 runs the final end-to-end check. |
 
 > **The oral discussion is individual and covers every pattern in the table above.** Each student must be able to explain all of them in our code, not only their own. Use the "How to explain it" lines below to study.
@@ -54,7 +54,7 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 
 ### Order of work
 
-1. **Student 3 goes first.** Within the first few days, push `User`, `Role`, `Session`, the `AdminTab` interface and an empty admin window with a tab slot. Everyone else builds on these.
+1. ✅ **Student 3 goes first.** Done: `User`, `Role`, `Session` (in `core.security`), the `AdminTab` interface and the admin window are in. Everyone else builds on these.
 2. **Students 1, 2, 4, 5 and 6** then build their pattern and their admin tab, in parallel. They don't depend on each other.
 3. **Student 3** puts every new feature behind `NonProfitFacade` and runs the final whole-system check.
 
@@ -76,7 +76,7 @@ Factory Method (`DonationCreator` + `Online/Check/InKindDonationCreator`), Templ
 |---|---|---|
 | `DonationOperations` | **Subject** (interface) | The methods the screens call: `addDonor`, `removeDonor`, `donate`, `makeReceipt`, `makeTaxStatement`, `summaryReport`, … |
 | `DonationService` (existing) | **RealSubject** | Change it to `implements DonationOperations`. Its logic stays the same. |
-| `DonationServiceProxy` | **Proxy** | Holds a `DonationService`. Before passing a call on, it checks `Session.currentUser().getRole()` (from Student 3). `removeDonor` and `makeTaxStatement` need `ADMIN` or `FINANCE`, and anything else gets an `AccessDeniedException`. Every call is written to an audit log. |
+| `DonationServiceProxy` | **Proxy** | Holds a `DonationService`. Before passing a call on, it checks the signed-in user with `org.nonprofit.core.security.Session` (from Student 3), e.g. `Session.hasRole(Role.ADMIN, Role.FINANCE)`. `removeDonor` and `makeTaxStatement` need `ADMIN` or `FINANCE`, and anything else gets an `AccessDeniedException`. Every call is written to an audit log. |
 | `AuditEntry` | helper | Time, user, operation and whether it was allowed or denied |
 
 **Wiring:** `DataStore` / `NonProfitFacade` give the screens the **proxy**, typed as `DonationOperations`. The screens can't tell whether they have the proxy or the real service.
@@ -138,40 +138,43 @@ A "Browse" view where the admin picks a day or a skill (or "top hours") and the 
 ### Already done
 Singleton (`DataStore`, `EventBus`), Observer (`EventBus`), MVC main menu + JavaFX main window, sample data, `App --demo`, overall diagram.
 
-### Phase 2 task A: Façade pattern
-**Problem it solves:** the screens reach into five different services through `DataStore`, and everyday tasks touch several modules at once. For example "register a new volunteer and assign them to tomorrow's event, then notify them" involves Volunteer + Event + Communication.
+### Phase 2 status: built (branch `student3-facade-admin`)
 
-**Create the folder `app/facade/` containing:**
+#### A. Façade pattern ✅
+**Problem it solves:** the screens reached into five different services through `DataStore`, and everyday jobs touch several modules at once (for example "staff this event with a volunteer and tell them" needs Events + Volunteers + Communication).
 
 | Class | Role | What it does |
 |---|---|---|
-| `NonProfitFacade` | **Façade** | One simple entry point: `recordDonation(...)`, `registerVolunteer(...)`, `assignVolunteer(...)`, `createEvent(...)`, `registerAttendee(...)`, `distributeResources(...)`, `broadcast(...)`, `dashboardSummary()`, plus calls that use more than one module, such as `onboardVolunteerForEvent(...)` |
-| the five services | **Subsystems** | Unchanged. The façade calls them. |
+| `app.facade.NonProfitFacade` | **Façade** | The one entry point for the console, the GUI and the demo. Simple calls: `recordDonation`, `registerVolunteer`, `assignVolunteer`, `createEvent`, `distributeResources`, `broadcast`. Calls that use several modules: `registerAttendee` (put a person on file + register), `staffEvent` (Events + Volunteers + Communication), `dashboardSummary` (numbers from all five modules). Also sign-in (`login`, `logout`, `currentUser`, `isAdmin`, `users`). |
+| `app.facade.DashboardSummary` | record | The dashboard numbers, plus `toText()` for the console. |
+| the five services, `UserService`, `Session` | **Subsystems** | Unchanged. They do not know the façade exists. |
 
-**Wiring:** `MainMenuController` and `MainWindow` use `NonProfitFacade`. The module controllers can still use their own service for detailed screens, but every **cross-module** action and the dashboard go through the façade. The façade gives out **Student 1's proxy**, not the raw `DonationService`.
+**Wiring:** `App`, `MainMenuController`, `MainWindow` and `SystemDemo` get everything from the façade. The module screens still use their own service for their detailed menus, but they get it from `facade.donations()`, `facade.volunteers()` and so on. **Student 1:** when the proxy is ready, make `facade.donations()` return the proxy. No screen has to change.
 
-### Phase 2 task B: Admin pages (shell + security)
-Create `app/admin/` and `gui/admin/`:
-- `User`, `Role` (`ADMIN`, `FINANCE`, `STAFF`, `VOLUNTEER`), `UserService` with CRUD, `Session` (the logged-in user)
-- **Login screen** before the main window (console: before the main menu)
-- **Admin window** (only for `ADMIN`) with a tab per module. Students 1, 2, 4, 5 and 6 plug their tabs in by implementing an `AdminTab` interface (`title()`, `content()`). Student 3 also makes the **Users** tab (CRUD users, reset password, change role).
-- A **Dashboard** tab: totals from `NonProfitFacade.dashboardSummary()` (money raised, volunteers, upcoming events, open needs, messages sent)
+#### B. Admin pages ✅ (shell, login, users, dashboard)
+- **`core.security`**: `Role` (`ADMIN`, `FINANCE`, `STAFF`, `VOLUNTEER`), `User` (password stored as a SHA-256 hash), `UserService` (CRUD; refuses a taken username, a password under 6 characters, deleting yourself, and deleting or demoting the last admin), `Session` (`currentUser()`, `hasRole(...)`, `require(...)`). It is in `core`, not `app`, so modules such as Student 1's proxy may use it.
+- **Console** (`app.admin`): `LoginController`/`LoginView` before the main menu (3 tries); main menu option **6. Admin**, shown and allowed only for an admin; `AdminMenuController`/`AdminMenuView` with Dashboard and user CRUD.
+- **GUI** (`gui.admin`): `LoginScreen` before the window, **Sign out** in the sidebar, an **Admin** sidebar entry for admins only, `AdminPanel` with the **Dashboard** and **Users** tabs.
+- Sample accounts (in `SampleData`): `admin/admin123`, `finance/finance123`, `staff/staff123`, `volunteer/volunteer123`.
 
-### Phase 2 task C: Core module management
-- `DataStore` creates and wires every module service (including Student 1's proxy and Student 5's adapters), and `NonProfitFacade` is the only place the UI gets them from.
-- Keep the dependency rule: `app` → modules → `core`. No module imports another module.
+**How to plug in your admin tab (Students 1, 2, 4, 5, 6):**
+1. In `gui/<module>/`, write a class that `implements org.nonprofit.gui.admin.AdminTab` (`title()`, `content()`, optional `refresh()`). Look at `gui/admin/DashboardTab.java` for a small example.
+2. Add one line inside the `ADMIN TABS` block in `gui/MainWindow.java`, e.g. `adminTabs.add(new DonationAdminTab(facade.donations(), dialogs));`
 
-### Phase 2 task D: All system working
-- Update `SampleData` with users (one per role) and the new data.
-- Extend `App --demo` (`SystemDemo`) with a section for **every** Phase 2 pattern (Command undo, Adapter send, Façade call, Iterator browse, State transitions, Proxy access denied).
-- Final check before submission: build both console and GUI from a clean `bin`, run the demo, click through every admin tab.
-- Update `output/overall/overall.puml` with the new packages and add `output/app/facade.puml`.
+#### C. Core module management ✅
+`DataStore` creates and wires every module service and the `UserService`. `NonProfitFacade` is the only place the UI gets them from. The dependency rule still holds: `app` → modules → `core`.
+
+#### D. All system working (ongoing)
+- ✅ `SampleData` has one user per role.
+- ✅ `App --demo` has a **FACADE** section (sign-in, access denied, user CRUD, `staffEvent`, `registerAttendee`, dashboard) and the scripted main menu also opens Admin.
+- ✅ Diagrams: `output/app/facade.puml`, `output/app/admin.puml`, `output/core/security.puml`, and `output/overall/overall.puml` updated. The `.svg` files next to them still need regenerating with PlantUML.
+- ⏳ When the other patterns are merged: add a demo section each (Proxy denied, Iterator browse, State transitions, Command undo, Adapter send), plug in each admin tab, then do the final clean build + demo + GUI click-through.
 
 ### Done when
-- [ ] Logging in as `STAFF` hides the admin window, and logging in as `ADMIN` shows it.
-- [ ] The main menu and dashboard work through `NonProfitFacade` only.
-- [ ] `App --demo` shows all 13 patterns.
-- [ ] Clean build + demo + GUI run without errors.
+- [x] Logging in as `STAFF` hides the admin window, and logging in as `ADMIN` shows it.
+- [x] The main menu and dashboard work through `NonProfitFacade` only.
+- [ ] `App --demo` shows all 13 patterns (waiting on the other five Phase 2 patterns).
+- [x] Clean build + demo + GUI run without errors (as of this branch).
 
 **How to explain it:** *"The façade gives one simple interface to a complicated set of subsystems. The UI calls one method and the façade coordinates Donation, Volunteer, Event and Communication behind it."*
 
@@ -315,6 +318,8 @@ java -cp bin org.nonprofit.donation.DonationDemo
 java -cp bin org.nonprofit.communication.CommunicationDemo
 java -cp bin org.nonprofit.beneficiary.BeneficiaryDemo
 ```
+
+The console app and the GUI both ask you to sign in first. Sample accounts: `admin/admin123` (sees the Admin pages), `finance/finance123`, `staff/staff123`, `volunteer/volunteer123`.
 
 In VS Code use **Run and Debug** → **Console menu**, **Console demo (App --demo)** or **GUI (JavaFX)**.
 

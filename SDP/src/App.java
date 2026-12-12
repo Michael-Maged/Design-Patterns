@@ -1,32 +1,38 @@
 import java.io.PrintStream;
 import java.util.Scanner;
 
-import org.nonprofit.app.singleton.DataStore;
-import org.nonprofit.app.mvc.MainMenuController;
-import org.nonprofit.app.mvc.MainMenuView;
 import org.nonprofit.app.SampleData;
 import org.nonprofit.app.SystemDemo;
+import org.nonprofit.app.admin.AdminMenuController;
+import org.nonprofit.app.admin.AdminMenuView;
+import org.nonprofit.app.admin.LoginController;
+import org.nonprofit.app.admin.LoginView;
+import org.nonprofit.app.facade.NonProfitFacade;
+import org.nonprofit.app.mvc.MainMenuController;
+import org.nonprofit.app.mvc.MainMenuView;
+import org.nonprofit.app.singleton.DataStore;
 import org.nonprofit.beneficiary.mvc.BeneficiaryController;
 import org.nonprofit.beneficiary.mvc.BeneficiaryView;
 import org.nonprofit.communication.mvc.CommunicationController;
-import org.nonprofit.communication.model.CommunicationService;
 import org.nonprofit.communication.mvc.CommunicationView;
 import org.nonprofit.donation.mvc.DonationController;
 import org.nonprofit.donation.mvc.DonationView;
-import org.nonprofit.event.observer.Attendee;
 import org.nonprofit.event.mvc.EventController;
 import org.nonprofit.event.mvc.EventView;
+import org.nonprofit.event.observer.Attendee;
 import org.nonprofit.volunteer.mvc.VolunteerController;
 import org.nonprofit.volunteer.mvc.VolunteerView;
 
 /**
  * Starts the non-profit management system.
  * <ul>
- *   <li>{@code java -cp bin App} loads sample data and opens the console menu
- *       (MVC: MainMenuView and MainMenuController, which open the five module screens, each its own
- *       View and Controller over a module service in the DataStore Singleton).</li>
+ *   <li>{@code java -cp bin App} loads sample data, asks the user to sign in and opens the
+ *       console menu (MVC: MainMenuView and MainMenuController, which open the five module
+ *       screens and, for an admin, the admin pages).</li>
  *   <li>{@code java -cp bin App --demo} runs the scripted walkthrough of every module and pattern.</li>
  * </ul>
+ * Everything is reached through the {@link NonProfitFacade} (FACADE pattern), which sits on the
+ * {@link DataStore} Singleton.
  */
 public class App {
 
@@ -37,37 +43,45 @@ public class App {
             return;
         }
 
+        NonProfitFacade facade = new NonProfitFacade(store);
+        PrintStream console = System.out;
+
         // The sample data sends its own thank-yous and notices; keep them off the screen
         // by taking and dropping the messages it sent and the attendees' notes.
-        PrintStream console = System.out;
         SampleData.load(store);
-        store.getCommunicationService().takeOutput();
-        for (Attendee attendee : store.getEventService().listAttendees()) {
+        facade.takeDeliveries();
+        for (Attendee attendee : facade.events().listAttendees()) {
             attendee.takeNewNotes();
         }
-        console.println(">> Sample data loaded: " + store.getDonationService().getDonors().size() + " donors, "
-                + store.getVolunteerService().listVolunteers().size() + " volunteers, "
-                + store.getEventService().listEvents().size() + " events, "
-                + store.getBeneficiaryService().listBeneficiaries().size() + " beneficiaries.");
+        console.println(">> Sample data loaded: " + facade.donations().getDonors().size() + " donors, "
+                + facade.volunteers().listVolunteers().size() + " volunteers, "
+                + facade.events().listEvents().size() + " events, "
+                + facade.beneficiaries().listBeneficiaries().size() + " beneficiaries.");
 
         // One Scanner for all screens, so none swallows another's input.
+        Scanner in = new Scanner(System.in);
+        if (new LoginController(facade, new LoginView(in, console), SampleData.LOGIN_HINT).run() == null) {
+            console.println(">> Goodbye.");
+            return;
+        }
+
         // The module screens are made after the sample data, so their notifications start now.
         // Each screen shows what Communication sent after every action; the Communication
-        // screen reaches the other modules' people only through the DataStore look-ups.
-        Scanner in = new Scanner(System.in);
-        CommunicationService communication = store.getCommunicationService();
+        // screen reaches the other modules' people only through the facade's look-ups.
         DonationController donationScreen = new DonationController(
-                store.getDonationService(), new DonationView(in), true, communication::takeOutput);
+                facade.donations(), new DonationView(in), true, facade::takeDeliveries);
         VolunteerController volunteerScreen = new VolunteerController(
-                store.getVolunteerService(), new VolunteerView(in, console), true, communication::takeOutput);
+                facade.volunteers(), new VolunteerView(in, console), true, facade::takeDeliveries);
         EventController eventScreen = new EventController(
-                store.getEventService(), new EventView(in, console), true, communication::takeOutput);
+                facade.events(), new EventView(in, console), true, facade::takeDeliveries);
         BeneficiaryController beneficiaryScreen = new BeneficiaryController(
-                store.getBeneficiaryService(), new BeneficiaryView(in, console), true, communication::takeOutput);
+                facade.beneficiaries(), new BeneficiaryView(in, console), true, facade::takeDeliveries);
         CommunicationController communicationScreen = new CommunicationController(
-                communication, new CommunicationView(in, console), true,
-                store::membersOf, store::findPerson, store::eventAudience);
+                facade.communication(), new CommunicationView(in, console), true,
+                facade::membersOf, facade::findPerson, facade::eventAudience);
+        AdminMenuController adminScreen = new AdminMenuController(facade, new AdminMenuView(in, console));
         new MainMenuController(new MainMenuView(in, console), donationScreen, volunteerScreen,
-                eventScreen, beneficiaryScreen, communicationScreen).run();
+                eventScreen, beneficiaryScreen, communicationScreen, facade, adminScreen).run();
+        facade.logout();
     }
 }

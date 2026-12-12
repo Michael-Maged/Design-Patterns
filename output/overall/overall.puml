@@ -7,6 +7,7 @@
 ' Whole system: every module (org.nonprofit.*) with its pattern packages and their classes.
 ' Generated from the Java source. One dashed arrow per module dependency (a module imports
 ' the other); runner classes (demos, App) and the JavaFX gui package are left out.
+' Updated by hand on 2026-12-12: app.facade, app.admin and core.security added.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -23,6 +24,8 @@ top to bottom direction
 package "org.nonprofit.app" as m_app {
   rectangle "<b>mvc</b>\n<size:10>MVC (screen)</size>\n----\nMainMenuController\nMainMenuView" as app_mvc #FFF8E1
   rectangle "<b>singleton</b>\n<size:10>SINGLETON</size>\n----\nBroadcastGroup\nDataStore" as app_singleton #E0F7FA
+  rectangle "<b>facade</b>\n<size:10>FACADE</size>\n----\nNonProfitFacade\nDashboardSummary" as app_facade #E3F2FD
+  rectangle "<b>admin</b>\n<size:10>MVC (sign-in + admin menu)</size>\n----\nLoginController\nLoginView\nAdminMenuController\nAdminMenuView" as app_admin #FFF8E1
 }
 package "org.nonprofit.donation" as m_donation {
   rectangle "<b>mvc</b>\n<size:10>MVC (screen)</size>\n----\nDonationController\nDonationView" as donation_mvc #FFF8E1
@@ -58,7 +61,10 @@ package "org.nonprofit.communication" as m_communication {
 package "org.nonprofit.core" as m_core {
   rectangle "<b>model</b>\n<size:10>shared people model</size>\n----\nAudience\nPerson\nContactPreference" as core_model #F3EEF8
   rectangle "<b>observer</b>\n<size:10>OBSERVER + SINGLETON (EventBus)</size>\n----\nSystemObserver\nEventBus\nSystemEvent\nSystemEventType" as core_observer #EEF7EE
+  rectangle "<b>security</b>\n<size:10>users, roles, session</size>\n----\nRole\nUser\nUserService\nSession" as core_security #F1F8E9
 }
+app_admin -[hidden]down- app_facade
+app_facade -[hidden]down- app_singleton
 donation_mvc -[hidden]down- donation_model
 donation_model -[hidden]down- donation_factorymethod
 donation_factorymethod -[hidden]down- donation_templatemethod

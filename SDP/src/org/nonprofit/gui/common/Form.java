@@ -22,7 +22,7 @@ import java.util.Map;
  */
 public final class Form {
 
-    public enum Kind { TEXT, CHOICE, CHECKS, CHECK, DATE }
+    public enum Kind { TEXT, PASSWORD, CHOICE, CHECKS, CHECK, DATE }
 
     /**
      * One field. {@code options} is used by CHOICE and CHECKS; {@code initial}
@@ -56,6 +56,11 @@ public final class Form {
     }
 
     /** A drop-down list; {@code initial} may be null (nothing chosen yet). Enum values are shown as "Social media". */
+    /** A text field that hides what is typed; read it with {@link FormValues#text}. */
+    public Form password(String key, String label) {
+        return add(new Field(Kind.PASSWORD, key, label, List.of(), "", null));
+    }
+
     public <T> Form choice(String key, String label, List<T> options, T initial) {
         return add(new Field(Kind.CHOICE, key, label, List.copyOf(options), initial, null));
     }

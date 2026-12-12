@@ -1,0 +1,56 @@
+' Written by hand from the Java source on 2026-12-12.
+
+@startuml core_security
+' Folder org.nonprofit.core.security: who can sign in and with which role.
+' It is in core so that every module may check the signed-in user's role
+' (for example a protection proxy in the donation module).
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 50
+hide circle
+hide empty members
+title core / security  (users, roles, session)
+top to bottom direction
+
+package "org.nonprofit.core.security" as here #F1F8E9 {
+  enum Role {
+    ADMIN
+    FINANCE
+    STAFF
+    VOLUNTEER
+    --
+    +{static} fromString(text: String): Role
+  }
+  class User {
+    -username: String
+    -fullName: String
+    -role: Role
+    -passwordHash: String
+    +isAdmin(): boolean
+    +checkPassword(attempt: String): boolean
+  }
+  class UserService {
+    -users: Map<String, User>
+    +addUser(username, fullName, password, role): User
+    +findUser(username: String): User
+    +listUsers(): List<User>
+    +updateUser(username, fullName, role): User
+    +resetPassword(username, newPassword): void
+    +removeUser(username: String): void
+    +authenticate(username, password): User
+  }
+  class Session {
+    -{static} current: User
+    +{static} login(users: UserService, username, password): User
+    +{static} logout(): void
+    +{static} currentUser(): User
+    +{static} hasRole(roles: Role...): boolean
+    +{static} require(roles: Role...): void
+  }
+}
+
+UserService "1" o-- "*" User
+User --> Role
+Session --> "0..1" User : current
+@enduml

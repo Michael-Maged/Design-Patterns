@@ -1,0 +1,63 @@
+' Written by hand from the Java source on 2026-12-12.
+
+@startuml app_admin
+' Folder org.nonprofit.app.admin (console) and org.nonprofit.gui.admin (JavaFX):
+' sign-in and the admin pages, both MVC screens that work through the NonProfitFacade.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 50
+hide circle
+hide empty members
+title app / admin + gui / admin  (MVC sign-in and admin pages)
+top to bottom direction
+
+package "org.nonprofit.app.admin (console)" #FFF8E1 {
+  class LoginController <<Controller>> {
+    +{static} MAX_ATTEMPTS: int
+    +run(): User
+  }
+  class LoginView <<View>>
+  class AdminMenuController <<Controller>> {
+    +run(): void
+  }
+  class AdminMenuView <<View>>
+}
+
+package "org.nonprofit.gui.admin (JavaFX)" #FCE4EC {
+  interface AdminTab {
+    +title(): String
+    +content(): Node
+    +refresh(): void
+  }
+  class AdminPanel {
+    -adminTabs: List<AdminTab>
+    +refresh(): void
+  }
+  class DashboardTab
+  class UsersTab <<Controller>>
+  class UsersPanel <<View>>
+  class LoginScreen
+}
+
+class NonProfitFacade <<Facade>>
+
+LoginController --> LoginView
+LoginController --> NonProfitFacade
+AdminMenuController --> AdminMenuView
+AdminMenuController --> NonProfitFacade
+AdminTab <|.. DashboardTab
+AdminTab <|.. UsersTab
+AdminPanel o-- "*" AdminTab
+UsersTab --> UsersPanel
+UsersTab --> NonProfitFacade
+DashboardTab --> NonProfitFacade
+LoginScreen --> NonProfitFacade
+
+note bottom of AdminTab
+  Each module plugs its own admin tab in
+  (audit log, iterator browse, event states,
+  command history, channel test) by implementing
+  AdminTab and adding one line in MainWindow.
+end note
+@enduml
