@@ -147,6 +147,46 @@ public final class Theme {
             .form-grid {
                 -fx-padding: 6 4 6 4;
             }
+            .sidebar .signed-in {
+                -fx-text-fill: #93a4b8;
+                -fx-font-size: 11px;
+                -fx-wrap-text: true;
+            }
+            .sidebar .sign-out {
+                -fx-background-color: #2c3e50;
+                -fx-text-fill: #cfd8e3;
+                -fx-background-radius: 6;
+                -fx-cursor: hand;
+            }
+            .stat-card {
+                -fx-background-color: white;
+                -fx-background-radius: 8;
+                -fx-border-color: #dde3ea;
+                -fx-border-radius: 8;
+                -fx-padding: 12 14 12 14;
+                -fx-spacing: 2;
+                -fx-min-width: 190;
+            }
+            .stat-value {
+                -fx-font-size: 24px;
+                -fx-font-weight: bold;
+                -fx-text-fill: #1d4ed8;
+            }
+            .stat-label {
+                -fx-text-fill: #5b6b7c;
+            }
+            .login-card {
+                -fx-background-color: white;
+                -fx-background-radius: 10;
+                -fx-border-color: #dde3ea;
+                -fx-border-radius: 10;
+                -fx-padding: 26 30 26 30;
+                -fx-spacing: 10;
+                -fx-max-width: 380;
+            }
+            .login-error {
+                -fx-text-fill: #b91c1c;
+            }
             """;
 
     /** The stylesheet as a URL JavaFX can load. */

@@ -9,6 +9,8 @@ import org.nonprofit.beneficiary.model.Beneficiary;
 import org.nonprofit.beneficiary.model.BeneficiaryService;
 import org.nonprofit.beneficiary.model.Urgency;
 import org.nonprofit.core.model.ContactPreference;
+import org.nonprofit.core.security.Role;
+import org.nonprofit.core.security.UserService;
 import org.nonprofit.donation.model.DonationForm;
 import org.nonprofit.donation.model.DonationService;
 import org.nonprofit.donation.model.Donor;
@@ -28,12 +30,27 @@ import org.nonprofit.app.singleton.DataStore;
  */
 public final class SampleData {
 
+    /** Shown on the sign-in screens so anyone running the app can get in. */
+    public static final String LOGIN_HINT =
+            "Sample accounts: admin/admin123, finance/finance123, staff/staff123, volunteer/volunteer123";
+
     private SampleData() {
+    }
+
+    /** One account per role (the passwords are in {@link #LOGIN_HINT}). */
+    public static void loadUsers(UserService users) {
+        users.addUser("admin", "Mariam Admin", "admin123", Role.ADMIN);
+        users.addUser("finance", "Youssef Finance", "finance123", Role.FINANCE);
+        users.addUser("staff", "Dina Staff", "staff123", Role.STAFF);
+        users.addUser("volunteer", "Ali Volunteer", "volunteer123", Role.VOLUNTEER);
     }
 
     public static void load(DataStore store) {
         LocalDate today = LocalDate.now();
         LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS);
+
+        // ---- Users (who can sign in) ----
+        loadUsers(store.getUserService());
 
         // ---- Donations ----
         DonationService donations = store.getDonationService();

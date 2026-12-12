@@ -44,15 +44,20 @@ import org.nonprofit.volunteer.model.VolunteerService;
 import org.nonprofit.volunteer.mvc.VolunteerView;
 import org.nonprofit.app.singleton.BroadcastGroup;
 import org.nonprofit.app.singleton.DataStore;
+import org.nonprofit.app.admin.AdminMenuController;
+import org.nonprofit.app.admin.AdminMenuView;
+import org.nonprofit.app.facade.NonProfitFacade;
 import org.nonprofit.app.mvc.MainMenuController;
+import org.nonprofit.core.security.Role;
+import org.nonprofit.core.security.User;
 import org.nonprofit.app.mvc.MainMenuView;
 
 /**
  * The scripted, non-interactive walkthrough run by {@code App --demo}.
  * Every step calls the module services from the {@link DataStore} and prints
  * evidence of each pattern: Singleton, Factory / Factory Method, Strategy,
- * Decorator, Observer, Template Method and, last, MVC (the main menu driven
- * by scripted input). Dates are fixed, so the output is the same every run.
+ * Decorator, Observer, Template Method, Facade (with sign-in and the admin
+ * checks) and, last, MVC (the main menu driven by scripted input). Dates are fixed, so the output is the same every run.
  * The model classes print nothing: after each step the demo prints what
  * Communication sent and the attendees' new inbox notes ({@link #show()}).
  */
@@ -66,6 +71,7 @@ public final class SystemDemo {
     private final EventService events;
     private final BeneficiaryService beneficiaries;
     private final CommunicationService communication;
+    private final NonProfitFacade facade;
     private int section;
 
     private SystemDemo(DataStore store) {
@@ -75,6 +81,7 @@ public final class SystemDemo {
         this.events = store.getEventService();
         this.beneficiaries = store.getBeneficiaryService();
         this.communication = store.getCommunicationService();
+        this.facade = new NonProfitFacade(store);
     }
 
     public static void run(DataStore store) {
@@ -88,6 +95,7 @@ public final class SystemDemo {
         events();
         beneficiaries();
         communication();
+        facade();
         mvc();
     }
 
@@ -312,6 +320,69 @@ public final class SystemDemo {
         }
     }
 
+    // ---- Facade (and sign-in / admin) ----
+
+    /**
+     * The screens use one object, {@link NonProfitFacade}, instead of five
+     * services. Shows a sign-in, the admin check, a job that needs several
+     * modules at once and the dashboard built from all five.
+     */
+    private void facade() {
+        heading("FACADE - one entry point (NonProfitFacade) over the five module services and the users");
+        SampleData.loadUsers(store.getUserService());
+
+        User staff = facade.login("staff", "staff123");
+        System.out.println("  Signed in as " + staff + "; admin? " + facade.isAdmin());
+        try {
+            facade.users();
+            System.out.println("  !! staff opened the user accounts - MISMATCH!");
+        } catch (IllegalStateException e) {
+            System.out.println("  Staff asks for the user accounts -> " + e.getMessage());
+        }
+        try {
+            facade.login("admin", "wrong-password");
+        } catch (IllegalArgumentException e) {
+            System.out.println("  Wrong password -> " + e.getMessage());
+        }
+
+        User admin = facade.login("admin", "admin123");
+        System.out.println("  Signed in as " + admin + "; admin? " + facade.isAdmin());
+        User extra = facade.users().addUser("hoda", "Hoda Mahmoud", "hoda2026", Role.STAFF);
+        facade.users().updateUser("hoda", "Hoda Mahmoud", Role.FINANCE);
+        System.out.println("  Admin adds " + extra.getUsername() + ", then changes the role to " + extra.getRole()
+                + "; " + facade.users().listUsers().size() + " user(s) on file.");
+        try {
+            facade.users().removeUser("admin");
+        } catch (IllegalStateException e) {
+            System.out.println("  Admin tries to delete their own account -> " + e.getMessage());
+        }
+
+        Event drive = facade.createEvent("outreach program", "Health Awareness Day", NOW.plusDays(6).withHour(10),
+                "Community Center", 40);
+        System.out.println("  createEvent(...) -> " + drive.getId() + " " + drive.getName() + " on "
+                + drive.getDateTime().getDayOfWeek());
+        int before = logSize();
+        Task task = facade.staffEvent(drive.getId(), "First aid point", "first aid", "health");
+        show();
+        System.out.println("  staffEvent(\"" + drive.getName() + "\") - Events + Volunteers + Communication in one call:");
+        System.out.println("    made task " + task.getId() + " on " + task.getDay() + " -> "
+                + (task.getAssignedVolunteer() == null ? "nobody free with that skill"
+                        : "assigned to " + task.getAssignedVolunteer().getName()));
+        sent(before, task.getAssignedVolunteer() == null ? 0 : 1);
+
+        before = logSize();
+        RegistrationResult result = facade.registerAttendee(drive.getId(), "Tamer Nabil", "tamer@example.org",
+                "+20100000009", ContactPreference.EMAIL, NOW);
+        show();
+        System.out.println("  registerAttendee(...) put a new person on file and registered them: " + result.status());
+        sent(before, 1);
+
+        System.out.println("  dashboardSummary() - numbers from all five modules:");
+        for (String line : facade.dashboardSummary(NOW).toText().split("\\R")) {
+            System.out.println("    " + line);
+        }
+    }
+
     // ---- MVC ----
 
     /**
@@ -325,6 +396,7 @@ public final class SystemDemo {
         String typed = String.join("\n",
                 "1", "1", "0",        // Donations > List donors > Back
                 "abc",                // a bad choice is refused and the menu comes back
+                "6", "2", "0",        // Admin (signed in as admin) > List users > Back
                 "0") + "\n";          // Exit
         System.out.println("  Scripted input: " + typed.replace("\n", " ").trim());
         Scanner in = new Scanner(typed);
@@ -340,7 +412,8 @@ public final class SystemDemo {
                 new CommunicationView(in, System.out), true, store::membersOf, store::findPerson,
                 store::eventAudience);
         new MainMenuController(new MainMenuView(in, System.out), donationScreen, volunteerScreen,
-                eventScreen, beneficiaryScreen, communicationScreen).run();
+                eventScreen, beneficiaryScreen, communicationScreen, facade,
+                new AdminMenuController(facade, new AdminMenuView(in, System.out))).run();
 
         System.out.println();
         System.out.println("  " + donations.getDonors().size() + " donors, " + donations.getDonations().size()

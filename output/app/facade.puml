@@ -1,0 +1,98 @@
+' Written by hand from the Java source on 2026-12-12.
+
+@startuml app_facade
+' Folder org.nonprofit.app.facade: the FACADE over the five module services and the users.
+' Only the important members are shown.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 60
+skinparam noteBackgroundColor #FFFDE7
+hide circle
+hide empty members
+title app / facade  (FACADE)
+top to bottom direction
+
+package "clients" #FFF8E1 {
+  class MainMenuController
+  class AdminMenuController
+  class MainWindow
+  class SystemDemo
+}
+
+package "org.nonprofit.app.facade" as here #E3F2FD {
+  class NonProfitFacade <<Facade>> {
+    -store: DataStore
+    +{static} create(): NonProfitFacade
+    .. sign-in ..
+    +login(username: String, password: String): User
+    +logout(): void
+    +currentUser(): User
+    +isAdmin(): boolean
+    +users(): UserService
+    .. subsystems for the module screens ..
+    +donations(): DonationService
+    +volunteers(): VolunteerService
+    +events(): EventService
+    +beneficiaries(): BeneficiaryService
+    +communication(): CommunicationService
+    .. everyday jobs ..
+    +recordDonation(donorId, type, date, form): Donation
+    +registerVolunteer(name, email, phone, contact, skills): Volunteer
+    +assignVolunteer(taskId: String): Volunteer
+    +createEvent(type, name, when, location, capacity): Event
+    +distributeResources(program, category, units, date): List<Distribution>
+    +broadcast(group, subject, text, urgent): int
+    .. jobs that use several modules ..
+    +registerAttendee(eventId, name, email, phone, contact, addOns...): RegistrationResult
+    +staffEvent(eventId, taskName, skill, category): Task
+    +dashboardSummary(): DashboardSummary
+    +takeDeliveries(): List<String>
+  }
+  class DashboardSummary <<record>> {
+    +totalRaised: double
+    +donors: int
+    +donations: int
+    +volunteers: int
+    +openTasks: int
+    +upcomingEvents: int
+    +attendees: int
+    +beneficiaries: int
+    +openNeeds: int
+    +messagesSent: int
+    +users: int
+    +toText(): String
+  }
+}
+
+package "subsystems" #F3EEF8 {
+  class DataStore <<Singleton>>
+  class DonationService
+  class VolunteerService
+  class EventService
+  class BeneficiaryService
+  class CommunicationService
+  class UserService
+  class Session
+}
+
+MainMenuController --> NonProfitFacade
+AdminMenuController --> NonProfitFacade
+MainWindow ..> NonProfitFacade
+SystemDemo ..> NonProfitFacade
+NonProfitFacade --> DataStore
+NonProfitFacade ..> DashboardSummary : <<creates>>
+NonProfitFacade ..> Session
+DataStore --> DonationService
+DataStore --> VolunteerService
+DataStore --> EventService
+DataStore --> BeneficiaryService
+DataStore --> CommunicationService
+DataStore --> UserService
+
+note right of NonProfitFacade
+  staffEvent(): Events + Volunteers + Communication
+  in one call. The screens never need to know
+  which service does what.
+end note
+@enduml
