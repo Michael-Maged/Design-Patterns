@@ -115,6 +115,11 @@ public class CommunicationService implements SystemObserver {
                 "This is a test message from the admin page. No action needed.", false, channel);
     }
 
+    /** The channel used for a contact method, with its provider, e.g. EMAIL to "Email (SendGrid)". */
+    public String channelNameFor(ContactPreference channel) {
+        return selector.channelFor(channel).name();
+    }
+
     /** Names of the channels on offer, each with its provider, e.g. "Email (SendGrid)". */
     public List<String> channelNames() {
         List<String> names = new ArrayList<>();
