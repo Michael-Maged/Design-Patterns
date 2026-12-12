@@ -131,8 +131,8 @@ A "Browse" view where the admin picks a day or a skill (or "top hours") and the 
 
 ## 5. Student 3: Core / App + **Façade**, Admin pages, Core module management
 
-
 > Student 3 built the Events module in Phase 1 and takes over the core work in Phase 2, because the rest of the team depends on it and it has to be done first.
+
 **Packages:** `org.nonprofit.core`, `org.nonprofit.app`, `org.nonprofit.gui` (`GuiApp`, `MainWindow`, `gui.common`), `App.java`
 
 ### Already done
@@ -253,12 +253,12 @@ A **"Test channel"** button that sends a sample message through a chosen adapter
 
 ## 8. Student 6: Event module + **State**
 
-
 > Student 6 built the core and app in Phase 1 and takes over the Event module's Phase 2 pattern. Ask Student 3 about anything in the existing Event code.
+
 **Package:** `org.nonprofit.event` (+ `org.nonprofit.gui.event`)
 
 ### Already done
-Simple Factory (`EventFactory`), Observer (`Event` → `Attendee`, `EventBusNotifier`), Decorator (tickets), MVC. Registration, waitlist, check-in, reminders. Full module doc: [`docs/event-module.md`](docs/event-module.md).
+Simple Factory (`EventFactory`), Observer (`Event` → `Attendee`, `EventBusNotifier`), Decorator (tickets), MVC. Registration, waitlist, check-in, reminders.
 
 ### Phase 2 task: State pattern
 **Problem it solves:** what an event allows depends on its status, and today that is checked with flags and if-statements (`cancelled` in `Event`, the "is cancelled / has started" checks in `EventService.java` lines ~121, 148, 277). Each new status would mean more if-statements spread around the code.
@@ -283,7 +283,7 @@ A table of every event with its current state, and buttons to force a state chan
 ### Done when
 - [ ] No `if (cancelled)` or "has started" checks remain in `EventService`. The states handle them.
 - [ ] Draft → Open → Full → Open (after a cancellation) → Ongoing → Completed works in the demo.
-- [ ] `output/event/state.puml` diagram added. Update `docs/event-module.md`.
+- [ ] `output/event/state.puml` diagram added.
 
 **How to explain it:** *"The event behaves differently depending on its state, so each state is its own class, and the event delegates to whichever one it currently holds. Adding a 'Postponed' status means adding one class instead of editing every method."*
 
