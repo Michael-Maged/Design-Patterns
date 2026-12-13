@@ -284,13 +284,8 @@ public class VolunteerService {
     }
 
     /** One task per day: anyone with an unfinished task that day is not a candidate. */
-    private List<Volunteer> freeOn(Task task) {
-        List<Volunteer> free = new ArrayList<>();
-        VolunteerIterator unbooked = volunteers.createUnbookedOnIterator(task.getDay());
-        while (unbooked.hasNext()) {
-            free.add(unbooked.next());
-        }
-        return free;
+    private VolunteerIterator freeOn(Task task) {
+        return volunteers.createUnbookedOnIterator(task.getDay());
     }
 
     // ---- Hours ----
