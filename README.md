@@ -120,7 +120,7 @@ Strategy (`AssignmentStrategy` → Skill / Availability / Preference-based), Tem
 ### Admin tab: "Volunteers"
 A "Browse" view where the admin picks a day or a skill (or "top hours") and the list is filled using the matching iterator.
 
-### Phase 2 status: built (branch `student2-iterator`)
+### Phase 2 status: built (branch `volunteer-iterator-admin-tab`)
 - **Iterators** (`iterator/`): the classes above, plus `UnbookedOnDayIterator` (volunteers without an unfinished task that day) and `FilteringIterator`, the shared base of the day, booking and skill iterators.
 - **Available or unbooked?** `AvailableOnDayIterator` asks whether a volunteer works that day; `UnbookedOnDayIterator` asks whether they already have a task then. `freeOn(task)` uses the second one (the "one task per day" rule), and the strategies check availability themselves.
 - **Wiring:** `VolunteerService` keeps a `VolunteerCollection`. `AssignmentStrategy.pick(task, candidates)` takes a `VolunteerIterator` instead of a list, and the leaderboard uses `TopHoursIterator`. `getVolunteers()` gives the screens the `VolunteerAggregate`, which can only be walked, not changed.
