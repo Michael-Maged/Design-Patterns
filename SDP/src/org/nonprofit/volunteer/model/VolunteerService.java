@@ -11,6 +11,9 @@ import org.nonprofit.core.model.ContactPreference;
 import org.nonprofit.core.observer.EventBus;
 import org.nonprofit.core.observer.SystemEvent;
 import org.nonprofit.core.observer.SystemEventType;
+import org.nonprofit.volunteer.iterator.VolunteerAggregate;
+import org.nonprofit.volunteer.iterator.VolunteerCollection;
+import org.nonprofit.volunteer.iterator.VolunteerIterator;
 import org.nonprofit.volunteer.strategy.AssignmentMode;
 import org.nonprofit.volunteer.strategy.AssignmentStrategy;
 import org.nonprofit.volunteer.templatemethod.Certificate;
@@ -24,9 +27,13 @@ import org.nonprofit.volunteer.mvc.VolunteerController;
  * Keeps volunteers and tasks, assigns tasks using the current
  * {@link AssignmentStrategy}, logs hours, ranks volunteers and issues
  * {@link Certificate}s.
+ *
+ * The volunteers are kept in a {@link VolunteerCollection} and walked with
+ * its iterators (ITERATOR pattern), so this class does not depend on how
+ * they are stored.
  */
 public class VolunteerService {
-    private final Map<String, Volunteer> volunteers = new LinkedHashMap<>();
+    private final VolunteerCollection volunteers = new VolunteerCollection();
     private final Map<String, Task> tasks = new LinkedHashMap<>();
     private final EventBus bus = EventBus.getInstance();
     private AssignmentStrategy strategy = new SkillBasedAssignment();
@@ -34,17 +41,27 @@ public class VolunteerService {
     // ---- Volunteers ----
 
     public Volunteer registerVolunteer(Volunteer volunteer) {
-        volunteers.put(volunteer.getId(), volunteer);
+        volunteers.add(volunteer);
         return volunteer;
     }
 
     /** @return the volunteer, or null if there is none with that id */
     public Volunteer findVolunteer(String volunteerId) {
-        return volunteers.get(volunteerId);
+        return volunteers.find(volunteerId);
     }
 
     public List<Volunteer> listVolunteers() {
-        return new ArrayList<>(volunteers.values());
+        List<Volunteer> all = new ArrayList<>();
+        VolunteerIterator iterator = volunteers.createIterator();
+        while (iterator.hasNext()) {
+            all.add(iterator.next());
+        }
+        return all;
+    }
+
+    /** For walking the volunteers in different ways (by day, by skill, by hours); it cannot change them. */
+    public VolunteerAggregate getVolunteers() {
+        return volunteers;
     }
 
     /** Removes a volunteer; their unfinished tasks go back to the pool. */
@@ -269,10 +286,9 @@ public class VolunteerService {
     /** One task per day: anyone with an unfinished task that day is not a candidate. */
     private List<Volunteer> freeOn(Task task) {
         List<Volunteer> free = new ArrayList<>();
-        for (Volunteer v : volunteers.values()) {
-            if (!v.isBookedOn(task.getDay())) {
-                free.add(v);
-            }
+        VolunteerIterator unbooked = volunteers.createUnbookedOnIterator(task.getDay());
+        while (unbooked.hasNext()) {
+            free.add(unbooked.next());
         }
         return free;
     }
@@ -305,18 +321,11 @@ public class VolunteerService {
             throw new IllegalArgumentException("Leaderboard size cannot be negative");
         }
         List<Volunteer> ranked = new ArrayList<>();
-        for (Volunteer v : volunteers.values()) {
-            // Insert before the first volunteer with fewer hours.
-            int position = ranked.size();
-            for (int i = 0; i < ranked.size(); i++) {
-                if (ranked.get(i).getTotalHours() < v.getTotalHours()) {
-                    position = i;
-                    break;
-                }
-            }
-            ranked.add(position, v);
+        VolunteerIterator byHours = volunteers.createTopHoursIterator();
+        while (ranked.size() < top && byHours.hasNext()) {
+            ranked.add(byHours.next());
         }
-        return new ArrayList<>(ranked.subList(0, Math.min(top, ranked.size())));
+        return ranked;
     }
 
     public String leaderboardReport(int top) {
@@ -339,7 +348,7 @@ public class VolunteerService {
     }
 
     private Volunteer requireVolunteer(String volunteerId) {
-        Volunteer volunteer = volunteers.get(volunteerId);
+        Volunteer volunteer = volunteers.find(volunteerId);
         if (volunteer == null) {
             throw new IllegalArgumentException("No volunteer with id " + volunteerId);
         }
