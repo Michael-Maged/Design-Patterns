@@ -1,0 +1,103 @@
+' Written by hand from the Java source on 2026-12-13.
+
+@startuml volunteer_iterator
+' Folder org.nonprofit.volunteer.iterator: every class in this package with its members.
+' Classes from other packages are shown by name only.
+' Drawing rules: parents above children (realization for interfaces, generalization for classes);
+' <<creates>> for the iterators the collection makes; uses arrows only for the pattern's Client.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 50
+skinparam noteBackgroundColor #FFFDE7
+hide circle
+hide empty members
+title volunteer / iterator  (ITERATOR)
+top to bottom direction
+
+package "org.nonprofit.volunteer.iterator" as here #E0F2F1 {
+  interface VolunteerAggregate <<Aggregate>> {
+    +{abstract} createIterator(): VolunteerIterator
+    +{abstract} createAvailableOnIterator(day: DayOfWeek): VolunteerIterator
+    +{abstract} createUnbookedOnIterator(day: DayOfWeek): VolunteerIterator
+    +{abstract} createSkillIterator(skill: String): VolunteerIterator
+    +{abstract} createTopHoursIterator(): VolunteerIterator
+  }
+  interface VolunteerIterator <<Iterator>> {
+    +{abstract} hasNext(): boolean
+    +{abstract} next(): Volunteer
+  }
+  class VolunteerCollection <<ConcreteAggregate>> {
+    -volunteers: Map<String, Volunteer>
+    --
+    +add(volunteer: Volunteer): void
+    +find(volunteerId: String): Volunteer
+    +remove(volunteerId: String): Volunteer
+    +createIterator(): VolunteerIterator
+    +createAvailableOnIterator(day: DayOfWeek): VolunteerIterator
+    +createUnbookedOnIterator(day: DayOfWeek): VolunteerIterator
+    +createSkillIterator(skill: String): VolunteerIterator
+    +createTopHoursIterator(): VolunteerIterator
+  }
+  class AllVolunteersIterator <<ConcreteIterator>> {
+    -volunteers: List<Volunteer>
+    -position: int
+    --
+    +hasNext(): boolean
+    +next(): Volunteer
+  }
+  class TopHoursIterator <<ConcreteIterator>> {
+    -ranked: List<Volunteer>
+    -position: int
+    --
+    +hasNext(): boolean
+    +next(): Volunteer
+  }
+  abstract class FilteringIterator {
+    -source: VolunteerIterator
+    -upcoming: Volunteer
+    --
+    #FilteringIterator(source: VolunteerIterator)
+    #{abstract} accepts(volunteer: Volunteer): boolean
+    +hasNext(): boolean
+    +next(): Volunteer
+  }
+  class AvailableOnDayIterator <<ConcreteIterator>> {
+    -day: DayOfWeek
+    --
+    #accepts(volunteer: Volunteer): boolean
+  }
+  class UnbookedOnDayIterator <<ConcreteIterator>> {
+    -day: DayOfWeek
+    --
+    #accepts(volunteer: Volunteer): boolean
+  }
+  class SkillIterator <<ConcreteIterator>> {
+    -skill: String
+    --
+    #accepts(volunteer: Volunteer): boolean
+  }
+}
+class "VolunteerService" as VolunteerService <<Client>> #F5F5F5
+class "Volunteer" as Volunteer #F5F5F5
+
+VolunteerCollection .up.|> VolunteerAggregate
+AllVolunteersIterator .up.|> VolunteerIterator
+TopHoursIterator .up.|> VolunteerIterator
+FilteringIterator .up.|> VolunteerIterator
+AvailableOnDayIterator -up-|> FilteringIterator
+UnbookedOnDayIterator -up-|> FilteringIterator
+SkillIterator -up-|> FilteringIterator
+FilteringIterator -up-> "1" VolunteerIterator : source
+VolunteerCollection o-down- "*" Volunteer
+VolunteerCollection .right.> VolunteerIterator : <<creates>>
+VolunteerService -down-> "1" VolunteerCollection : volunteers
+VolunteerService .down.> VolunteerIterator : uses
+
+note as N1
+  <b>ITERATOR</b>: VolunteerCollection keeps the volunteers
+  and hands out iterators. VolunteerService, the assignment
+  strategies, the console view and the admin tab walk them
+  without knowing how they are stored.
+end note
+@enduml

@@ -46,6 +46,12 @@ package "org.nonprofit.gui.communication (JavaFX)" #E8F5E9 {
 }
 class CommunicationService <<Model>>
 
+package "org.nonprofit.gui.volunteer (JavaFX)" #E0F2F1 {
+  class VolunteerAdminTab <<Controller>>
+  class VolunteerAdminPanel <<View>>
+}
+interface VolunteerAggregate <<Aggregate>>
+
 class NonProfitFacade <<Facade>>
 
 LoginController --> LoginView
@@ -55,6 +61,9 @@ AdminMenuController --> NonProfitFacade
 AdminTab <|.. DashboardTab
 AdminTab <|.. UsersTab
 AdminTab <|.. CommunicationAdminTab
+AdminTab <|.. VolunteerAdminTab
+VolunteerAdminTab --> VolunteerAdminPanel
+VolunteerAdminTab --> VolunteerAggregate
 CommunicationAdminTab --> CommunicationAdminPanel
 CommunicationAdminTab --> CommunicationService
 AdminPanel o-- "*" AdminTab
