@@ -1,5 +1,6 @@
 package org.nonprofit.volunteer.iterator;
 
+import java.time.DayOfWeek;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -30,5 +31,20 @@ public class VolunteerCollection implements VolunteerAggregate {
     @Override
     public VolunteerIterator createIterator() {
         return new AllVolunteersIterator(volunteers.values());
+    }
+
+    @Override
+    public VolunteerIterator createAvailableOnIterator(DayOfWeek day) {
+        return new AvailableOnDayIterator(createIterator(), day);
+    }
+
+    @Override
+    public VolunteerIterator createUnbookedOnIterator(DayOfWeek day) {
+        return new UnbookedOnDayIterator(createIterator(), day);
+    }
+
+    @Override
+    public VolunteerIterator createSkillIterator(String skill) {
+        return new SkillIterator(createIterator(), skill);
     }
 }
