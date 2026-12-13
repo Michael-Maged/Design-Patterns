@@ -19,4 +19,7 @@ public interface VolunteerAggregate {
 
     /** Only the volunteers with that skill. */
     VolunteerIterator createSkillIterator(String skill);
+
+    /** Every volunteer, most logged hours first. */
+    VolunteerIterator createTopHoursIterator();
 }

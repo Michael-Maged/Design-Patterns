@@ -47,4 +47,9 @@ public class VolunteerCollection implements VolunteerAggregate {
     public VolunteerIterator createSkillIterator(String skill) {
         return new SkillIterator(createIterator(), skill);
     }
+
+    @Override
+    public VolunteerIterator createTopHoursIterator() {
+        return new TopHoursIterator(createIterator());
+    }
 }
