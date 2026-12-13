@@ -6,6 +6,7 @@ import java.util.Scanner;
 
 import org.nonprofit.core.observer.SystemEvent;
 import org.nonprofit.core.observer.SystemObserver;
+import org.nonprofit.volunteer.iterator.VolunteerIterator;
 import org.nonprofit.volunteer.model.Task;
 import org.nonprofit.volunteer.model.Volunteer;
 
@@ -66,6 +67,7 @@ public class VolunteerView implements SystemObserver {
         out.println("15. Show the leaderboard");
         out.println("16. Issue an hours certificate");
         out.println("17. Issue an event participation certificate");
+        out.println("18. Browse volunteers by day, skill or hours");
         out.println(" 0. " + zeroLabel);
         return askNumber("Choose");
     }
@@ -85,6 +87,14 @@ public class VolunteerView implements SystemObserver {
         out.println(" 2. Availability-based");
         out.println(" 3. Preference-based");
         return askNumber("Choose a rule");
+    }
+
+    /** Shows the ways to browse the volunteers and returns the number chosen. */
+    public int showBrowseMenu() {
+        out.println(" 1. Available on a day");
+        out.println(" 2. With a skill");
+        out.println(" 3. Most hours first");
+        return askNumber("Browse by");
     }
 
     /** Asks a question and returns the answer without surrounding spaces ("" if there is no more input). */
@@ -119,6 +129,17 @@ public class VolunteerView implements SystemObserver {
         }
         for (Volunteer v : volunteers) {
             out.println("  " + v.summary());
+        }
+    }
+
+    /** Shows whoever the iterator gives out; the view does not know how they were chosen. */
+    public void showVolunteers(VolunteerIterator volunteers) {
+        if (!volunteers.hasNext()) {
+            out.println("No volunteers match.");
+            return;
+        }
+        while (volunteers.hasNext()) {
+            out.println("  " + volunteers.next().summary());
         }
     }
 
