@@ -30,10 +30,10 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 | Adapter Pattern | ✅ Done | **Student 5**: Communication (SendGrid / Twilio / Facebook adapters) |
 | Façade Pattern | ✅ Done | **Student 3**: Core / App (`NonProfitFacade`) |
 | Template Method Pattern | ✅ Done | Donation, Volunteer, Beneficiary (Students 1, 2, 4 defend it) |
-| Iterator Pattern | ❌ Missing | **Student 2**: Volunteer |
+| Iterator Pattern | ✅ Done | **Student 2**: Volunteer (`VolunteerCollection` and its iterators) |
 | State Pattern | ❌ Missing | **Student 6**: Event |
 | Proxy Pattern | ❌ Missing | **Student 1**: Donation |
-| Admin Pages | ⚠️ Partial | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ✅ **Student 5**: Communication tab. ⏳ **Every other student** adds their module's admin tab. |
+| Admin Pages | ⚠️ Partial | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ✅ **Student 5**: Communication tab. ✅ **Student 2**: Volunteers tab. ⏳ **Every other student** adds their module's admin tab. |
 | Core module management | ✅ Done | **Student 3**: facade, wiring every module together |
 | All system working | ⚠️ Partial | **Everyone**. Student 3 runs the final end-to-end check. |
 
@@ -120,10 +120,18 @@ Strategy (`AssignmentStrategy` → Skill / Availability / Preference-based), Tem
 ### Admin tab: "Volunteers"
 A "Browse" view where the admin picks a day or a skill (or "top hours") and the list is filled using the matching iterator.
 
+### Phase 2 status: built (branch `student2-iterator`)
+- **Iterators** (`iterator/`): the classes above, plus `UnbookedOnDayIterator` (volunteers without an unfinished task that day) and `FilteringIterator`, the shared base of the day, booking and skill iterators.
+- **Available or unbooked?** `AvailableOnDayIterator` asks whether a volunteer works that day; `UnbookedOnDayIterator` asks whether they already have a task then. `freeOn(task)` uses the second one (the "one task per day" rule), and the strategies check availability themselves.
+- **Wiring:** `VolunteerService` keeps a `VolunteerCollection`. `AssignmentStrategy.pick(task, candidates)` takes a `VolunteerIterator` instead of a list, and the leaderboard uses `TopHoursIterator`. `getVolunteers()` gives the screens the `VolunteerAggregate`, which can only be walked, not changed.
+- **Screens:** console Volunteers menu option **18. Browse volunteers**, and the GUI admin tab `gui.volunteer.VolunteerAdminTab`.
+- **Demo:** `VolunteerDemo` section 7 walks the same collection five ways. `NonProfitFacade.volunteers().getVolunteers()` is there for the "Iterator browse" section of `App --demo`.
+- **Diagrams:** `output/volunteer/iterator.puml` added; `strategy`, `model`, `mvc`, `volunteer` (with their `.svg` files), `overall/overall` and `app/admin` updated.
+
 ### Done when
-- [ ] No module code outside `VolunteerCollection` touches the volunteer map directly.
-- [ ] Assignment still gives the same results as before (the demo output is unchanged).
-- [ ] `output/volunteer/iterator.puml` diagram added.
+- [x] No module code outside `VolunteerCollection` touches the volunteer map directly.
+- [x] Assignment still gives the same results as before (the demo output is unchanged, apart from the new Iterator section).
+- [x] `output/volunteer/iterator.puml` diagram added.
 
 **How to explain it:** *"The iterator walks a collection without exposing how it is stored. We have one aggregate with several iterators, so the strategies don't care whether volunteers are in a map, a list or a database."*
 
