@@ -19,6 +19,8 @@ import org.nonprofit.core.security.UserService;
 import org.nonprofit.donation.factorymethod.Donation;
 import org.nonprofit.donation.model.DonationForm;
 import org.nonprofit.donation.model.DonationService;
+import org.nonprofit.donation.proxy.AuditEntry;
+import org.nonprofit.donation.proxy.DonationOperations;
 import org.nonprofit.event.decorator.TicketAddOn;
 import org.nonprofit.event.model.EventService;
 import org.nonprofit.event.model.RegistrationResult;
@@ -50,8 +52,12 @@ import org.nonprofit.volunteer.model.VolunteerService;
  * The module screens still need their own service for their detailed menus;
  * they get it from here ({@link #donations()}, {@link #volunteers()} ...), so
  * the facade is the only place the user interface reaches the subsystems.
- * When the donation Proxy is added, {@link #donations()} hands out the proxy
- * instead of the real service and no screen has to change.
+ * {@link #donations()} hands out the donation PROXY
+ * ({@link org.nonprofit.donation.proxy.DonationServiceProxy}) typed as
+ * {@link DonationOperations}, so removing a donor or printing a tax statement
+ * needs the ADMIN or FINANCE role and every call is audited; no screen had to
+ * change. The facade's own jobs ({@link #recordDonation}, {@link #dashboardSummary})
+ * still use the real service.
  */
 public class NonProfitFacade {
     private final DataStore store;
@@ -101,11 +107,24 @@ public class NonProfitFacade {
 
     // ===================== Subsystems for the module screens =====================
 
-    public DonationService donations() { return store.getDonationService(); }
+    /** The donation PROXY (role check + audit log), typed as the Subject interface. */
+    public DonationOperations donations() { return store.getDonationOperations(); }
     public VolunteerService volunteers() { return store.getVolunteerService(); }
     public EventService events() { return store.getEventService(); }
     public BeneficiaryService beneficiaries() { return store.getBeneficiaryService(); }
     public CommunicationService communication() { return store.getCommunicationService(); }
+
+    /** Every call made through {@link #donations()}, oldest first. For the admin pages only. */
+    public List<AuditEntry> donationAuditLog() {
+        Session.require(Role.ADMIN);
+        return store.getDonationProxy().getAuditLog();
+    }
+
+    /** Only the calls the donation proxy refused, oldest first. For the admin pages only. */
+    public List<AuditEntry> deniedDonationAttempts() {
+        Session.require(Role.ADMIN);
+        return store.getDonationProxy().getDeniedEntries();
+    }
 
     // ===================== Everyday jobs (one module each) =====================
 

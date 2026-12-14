@@ -8,7 +8,7 @@
 ' Generated from the Java source. One dashed arrow per module dependency (a module imports
 ' the other); runner classes (demos, App) and the JavaFX gui package are left out.
 ' Updated by hand on 2026-12-12: app.facade, app.admin and core.security added;
-' communication.adapter added.
+' communication.adapter added. 2026-12-14: donation.proxy added.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -33,6 +33,7 @@ package "org.nonprofit.donation" as m_donation {
   rectangle "<b>model</b>\n<size:10>MVC Model (service and data)</size>\n----\nCampaign\nDonationForm\nDonationService\nDonationType\nDonor" as donation_model #F3EEF8
   rectangle "<b>factorymethod</b>\n<size:10>FACTORY METHOD</size>\n----\nDonation\nDonationCreator\nCheckDonation\nCheckDonationCreator\nInKindDonation\nInKindDonationCreator\nOnlineDonation\nOnlineDonationCreator" as donation_factorymethod #E8EAF6
   rectangle "<b>templatemethod</b>\n<size:10>TEMPLATE METHOD</size>\n----\nDonationDocument\nDonationReceipt\nTaxStatement" as donation_templatemethod #FDF3E7
+  rectangle "<b>proxy</b>\n<size:10>PROXY</size>\n----\nDonationOperations\nDonationServiceProxy\nAuditEntry\nAccessDeniedException" as donation_proxy #FFEBEE
 }
 package "org.nonprofit.volunteer" as m_volunteer {
   rectangle "<b>mvc</b>\n<size:10>MVC (screen)</size>\n----\nVolunteerController\nVolunteerView" as volunteer_mvc #FFF8E1
@@ -70,7 +71,8 @@ app_facade -[hidden]down- app_singleton
 donation_mvc -[hidden]down- donation_model
 donation_model -[hidden]down- donation_factorymethod
 donation_factorymethod -[hidden]down- donation_templatemethod
-donation_templatemethod -[hidden]down- core_observer
+donation_templatemethod -[hidden]down- donation_proxy
+donation_proxy -[hidden]down- core_observer
 volunteer_mvc -[hidden]down- volunteer_model
 volunteer_model -[hidden]down- volunteer_strategy
 volunteer_strategy -[hidden]down- volunteer_templatemethod

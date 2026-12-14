@@ -13,28 +13,33 @@ import org.nonprofit.core.observer.SystemEventType;
 import org.nonprofit.donation.model.Campaign;
 import org.nonprofit.donation.factorymethod.Donation;
 import org.nonprofit.donation.model.DonationForm;
-import org.nonprofit.donation.model.DonationService;
+import org.nonprofit.donation.proxy.DonationOperations;
 import org.nonprofit.donation.model.DonationType;
 import org.nonprofit.donation.model.Donor;
 
 /**
  * MVC pattern (CONTROLLER): reads the menu choice from the view, calls the
- * model (DonationService) and tells the view what to show.
+ * model (DonationOperations) and tells the view what to show.
  * The view never talks to the model, and the model knows nothing about menus.
+ *
+ * PROXY pattern (client): the controller only knows the DonationOperations
+ * interface, so it works the same with the real DonationService or with the
+ * DonationServiceProxy (the main menu gives it the proxy). An "Access denied"
+ * from the proxy is shown like any other error.
  *
  * When the main menu opens this screen it says so (embedded), and passes where
  * to read the messages the Communication module sent (the thank-you e-mails),
  * so the view can show them after each action. This module does not import Communication.
  */
 public class DonationController {
-    private final DonationService service;
+    private final DonationOperations service;
     private final DonationView view;
     /** True when opened from the main menu: option 0 goes "Back" instead of ending the program. */
     private final boolean embedded;
     /** Gives the messages sent since the last call (none when nothing sends messages). */
     private final Supplier<List<String>> deliveries;
 
-    public DonationController(DonationService service, DonationView view) {
+    public DonationController(DonationOperations service, DonationView view) {
         this(service, view, false, List::of);
     }
 
@@ -43,7 +48,7 @@ public class DonationController {
      * @param deliveries where to take the messages sent since the last action
      *                   (e.g. CommunicationService::takeOutput)
      */
-    public DonationController(DonationService service, DonationView view, boolean embedded,
+    public DonationController(DonationOperations service, DonationView view, boolean embedded,
             Supplier<List<String>> deliveries) {
         this.service = service;
         this.view = view;

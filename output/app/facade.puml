@@ -31,7 +31,9 @@ package "org.nonprofit.app.facade" as here #E3F2FD {
     +isAdmin(): boolean
     +users(): UserService
     .. subsystems for the module screens ..
-    +donations(): DonationService
+    +donations(): DonationOperations
+    +donationAuditLog(): List<AuditEntry>
+    +deniedDonationAttempts(): List<AuditEntry>
     +volunteers(): VolunteerService
     +events(): EventService
     +beneficiaries(): BeneficiaryService

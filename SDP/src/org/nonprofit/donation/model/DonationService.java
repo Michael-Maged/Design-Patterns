@@ -18,6 +18,7 @@ import org.nonprofit.donation.factorymethod.DonationCreator;
 import org.nonprofit.donation.templatemethod.DonationReceipt;
 import org.nonprofit.donation.factorymethod.InKindDonationCreator;
 import org.nonprofit.donation.factorymethod.OnlineDonationCreator;
+import org.nonprofit.donation.proxy.DonationOperations;
 import org.nonprofit.donation.templatemethod.TaxStatement;
 
 /**
@@ -34,8 +35,12 @@ import org.nonprofit.donation.templatemethod.TaxStatement;
  * shared EventBus as DONATION_RECEIVED. This class has no idea who is
  * listening. The Communication module listens and sends the thank-you
  * message, but we never call it directly.
+ *
+ * PROXY pattern (RealSubject): implements {@link DonationOperations}. The
+ * screens get it wrapped in a {@link org.nonprofit.donation.proxy.DonationServiceProxy},
+ * which checks the user's role and logs every call; this class does not know.
  */
-public class DonationService {
+public class DonationService implements DonationOperations {
     // LinkedHashMap keeps things in the order they were added, which looks nicer in lists.
     private final Map<String, Donor> donors = new LinkedHashMap<>();
     private final Map<String, Donation> donations = new LinkedHashMap<>();

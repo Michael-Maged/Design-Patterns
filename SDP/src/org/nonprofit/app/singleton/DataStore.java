@@ -8,6 +8,8 @@ import org.nonprofit.core.model.Audience;
 import org.nonprofit.core.model.Person;
 import org.nonprofit.core.security.UserService;
 import org.nonprofit.donation.model.DonationService;
+import org.nonprofit.donation.proxy.DonationOperations;
+import org.nonprofit.donation.proxy.DonationServiceProxy;
 import org.nonprofit.event.model.EventService;
 import org.nonprofit.volunteer.model.VolunteerService;
 
@@ -40,6 +42,8 @@ public final class DataStore {
     private static volatile DataStore instance;
 
     private final DonationService donationService = new DonationService();
+    /** PROXY: the screens get the donation service through this, which checks roles and logs every call. */
+    private final DonationServiceProxy donationProxy = new DonationServiceProxy(donationService);
     private final VolunteerService volunteerService = new VolunteerService();
     private final EventService eventService = new EventService();
     private final BeneficiaryService beneficiaryService = new BeneficiaryService();
@@ -65,7 +69,15 @@ public final class DataStore {
 
     // ---- Module services (one each) ----
 
+    /**
+     * The real donation service, with no role check. Only for the app's own
+     * jobs (sample data, the facade's recordDonation / dashboard, the demo).
+     */
     public DonationService getDonationService() { return donationService; }
+    /** The donation service the screens use: the PROXY, typed as the Subject interface. */
+    public DonationOperations getDonationOperations() { return donationProxy; }
+    /** The same proxy, for its audit log (Donations admin tab). */
+    public DonationServiceProxy getDonationProxy() { return donationProxy; }
     public VolunteerService getVolunteerService() { return volunteerService; }
     public EventService getEventService() { return eventService; }
     public BeneficiaryService getBeneficiaryService() { return beneficiaryService; }
