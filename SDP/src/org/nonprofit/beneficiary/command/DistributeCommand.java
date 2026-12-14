@@ -64,11 +64,12 @@ public class DistributeCommand implements BeneficiaryCommand {
         List<String> who = new ArrayList<>();
         for (Distribution d : made) {
             given += d.getQuantity();
-            who.add(d.getBeneficiary().getName() + " " + d.getQuantity());
+            who.add(d.getBeneficiary().getName() + " (" + d.getQuantity() + ")");
         }
         String first = made.isEmpty() ? category : made.get(0).getCategory();
-        return String.format("Distribute %d x %s (%s, %s): %d given to %s", units, first, made.isEmpty()
-                ? program : made.get(0).getProgram(), rule, given, who.isEmpty() ? "nobody" : String.join(", ", who));
+        String where = made.isEmpty() ? program : made.get(0).getProgram();
+        return String.format("Distribute %d x %s (%s, %s): %d given to %s", units, first, where, rule, given,
+                who.isEmpty() ? "nobody" : String.join(", ", who));
     }
 
     /** @return what was handed out (empty before the first run) */
