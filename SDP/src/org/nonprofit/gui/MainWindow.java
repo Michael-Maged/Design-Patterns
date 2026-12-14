@@ -13,6 +13,7 @@ import org.nonprofit.gui.admin.AdminPanel;
 import org.nonprofit.gui.admin.AdminTab;
 import org.nonprofit.gui.admin.DashboardTab;
 import org.nonprofit.gui.admin.UsersTab;
+import org.nonprofit.gui.beneficiary.BeneficiaryAdminTab;
 import org.nonprofit.gui.beneficiary.BeneficiaryGuiController;
 import org.nonprofit.gui.common.Dialogs;
 import org.nonprofit.gui.common.NotificationFeed;
@@ -72,7 +73,7 @@ public class MainWindow {
                 facade.events(), dialogs, feed, deliveries);
         addModule("Events", events.getPanel(), events::refresh);
         BeneficiaryGuiController beneficiaries = new BeneficiaryGuiController(
-                facade.beneficiaries(), dialogs, feed, deliveries);
+                facade.beneficiaries(), facade.beneficiaryHistory(), dialogs, feed, deliveries);
         addModule("Beneficiaries", beneficiaries.getPanel(), beneficiaries::refresh);
         CommunicationGuiController communication = new CommunicationGuiController(
                 facade.communication(), dialogs, feed, deliveries,
@@ -89,6 +90,7 @@ public class MainWindow {
             adminTabs.add(new UsersTab(facade, dialogs));
             adminTabs.add(new CommunicationAdminTab(facade.communication(), dialogs));
             adminTabs.add(new DonationAdminTab(facade::donationAuditLog, facade::deniedDonationAttempts, dialogs));
+            adminTabs.add(new BeneficiaryAdminTab(facade.beneficiaryHistory(), facade::beneficiaryHistoryLog, dialogs));
             // ======================================================
             AdminPanel admin = new AdminPanel(adminTabs);
             addModule("Admin", admin.getRoot(), admin::refresh);

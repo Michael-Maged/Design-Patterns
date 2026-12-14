@@ -8,6 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
+import org.nonprofit.beneficiary.command.AddNeedCommand;
+import org.nonprofit.beneficiary.command.CommandHistory;
+import org.nonprofit.beneficiary.command.DistributeCommand;
+import org.nonprofit.beneficiary.command.HistoryEntry;
 import org.nonprofit.beneficiary.strategy.AllocationMode;
 import org.nonprofit.beneficiary.model.Beneficiary;
 import org.nonprofit.beneficiary.mvc.BeneficiaryController;
@@ -59,8 +63,9 @@ import org.nonprofit.app.mvc.MainMenuView;
  * Every step calls the module services from the {@link DataStore} and prints
  * evidence of each pattern: Singleton, Factory / Factory Method, Strategy,
  * Decorator, Observer, Template Method, Facade (with sign-in and the admin
- * checks), MVC (the main menu driven by scripted input) and, last, Proxy (the
- * donation service's role check and audit log). Dates are fixed, so the output is the same every run.
+ * checks), MVC (the main menu driven by scripted input), Proxy (the
+ * donation service's role check and audit log) and, last, Command (undo and
+ * redo of beneficiary changes). Dates are fixed, so the output is the same every run.
  * The model classes print nothing: after each step the demo prints what
  * Communication sent and the attendees' new inbox notes ({@link #show()}).
  */
@@ -101,6 +106,7 @@ public final class SystemDemo {
         facade();
         mvc();
         proxy();
+        command();
     }
 
     // ---- Singleton ----
@@ -411,7 +417,7 @@ public final class SystemDemo {
         EventController eventScreen = new EventController(events, new EventView(in, System.out), true,
                 communication::takeOutput);
         BeneficiaryController beneficiaryScreen = new BeneficiaryController(beneficiaries,
-                new BeneficiaryView(in, System.out), true, communication::takeOutput);
+                facade.beneficiaryHistory(), new BeneficiaryView(in, System.out), true, communication::takeOutput);
         CommunicationController communicationScreen = new CommunicationController(communication,
                 new CommunicationView(in, System.out), true, store::membersOf, store::findPerson,
                 store::eventAudience);
@@ -479,6 +485,65 @@ public final class SystemDemo {
         } catch (IllegalStateException e) {
             System.out.println("  removeDonor(" + donorId + ") -> " + e.getMessage());
         }
+    }
+
+    // ---- Command ----
+
+    /**
+     * The Beneficiaries screens run every change as a command through
+     * {@code facade.beneficiaryHistory()} (the Invoker). A distribution is
+     * undone and redone, a need is added and undone, and the admin reads the
+     * history. Runs last so the sections before it are not affected.
+     */
+    private void command() {
+        heading("COMMAND - a distribution is an object: run it, undo it, redo it, and see who did what");
+        CommandHistory history = facade.beneficiaryHistory();
+        System.out.println("  Signed in as " + facade.login("staff", "staff123"));
+        String before = foodNeeds();
+        System.out.println("  Food parcel needs before: " + before);
+
+        DistributeCommand give = history.run(new DistributeCommand(beneficiaries, "Spring Food Program",
+                "food parcel", 4, TODAY.plusDays(14)));
+        show();
+        String after = foodNeeds();
+        System.out.println("  Ran:     " + give.describe());
+        System.out.println("  Food parcel needs after:  " + after);
+
+        System.out.println("  Undone:  " + history.undo().describe());
+        String undone = foodNeeds();
+        System.out.println("  Food parcel needs after undo: " + undone
+                + (undone.equals(before) ? " - exactly as before." : " - MISMATCH!"));
+        System.out.println("  Redone:  " + history.redo().describe());
+        System.out.println("  Same distributions again (same ids)? "
+                + (foodNeeds().equals(after) && beneficiaries.listDistributions().containsAll(give.getDistributions())));
+
+        AddNeedCommand need = history.run(new AddNeedCommand(beneficiaries, "BEN-2", "blanket", 2,
+                Urgency.LOW, TODAY.plusDays(14)));
+        System.out.println("  Ran:     " + need.describe());
+        System.out.println("  Undone:  " + history.undo().describe() + "; " + need.getNeed().getId()
+                + " still on file? " + (beneficiaries.findNeed(need.getNeed().getId()) != null));
+        System.out.println("  Next undo: " + history.nextUndo());
+        System.out.println("  Next redo: " + history.nextRedo());
+
+        facade.login("admin", "admin123"); // only an admin may read the history log
+        System.out.println("  History (facade.beneficiaryHistoryLog(), oldest first):");
+        for (HistoryEntry entry : facade.beneficiaryHistoryLog()) {
+            System.out.println("    " + entry.describe());
+        }
+    }
+
+    /** Each food parcel need as "NED-1 2/4", in id order. */
+    private String foodNeeds() {
+        StringBuilder sb = new StringBuilder();
+        for (Beneficiary b : beneficiaries.listBeneficiaries()) {
+            for (Need n : b.getNeeds()) {
+                if (n.getCategory().equals("food parcel")) {
+                    sb.append(sb.length() == 0 ? "" : ", ").append(n.getId()).append(' ')
+                            .append(n.getReceived()).append('/').append(n.getQuantity());
+                }
+            }
+        }
+        return sb.toString();
     }
 
     // ---- Helpers ----

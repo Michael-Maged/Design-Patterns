@@ -53,6 +53,7 @@ package "org.nonprofit.beneficiary" as m_beneficiary {
   rectangle "<b>model</b>\n<size:10>MVC Model (service and data)</size>\n----\nBeneficiary\nBeneficiaryService\nDistribution\nNeed\nUrgency" as beneficiary_model #F3EEF8
   rectangle "<b>strategy</b>\n<size:10>STRATEGY</size>\n----\nAllocationStrategy\nAllocationMode\nEqualShareAllocation\nFirstComeFirstServedAllocation\nUrgencyFirstAllocation" as beneficiary_strategy #EAF2FB
   rectangle "<b>templatemethod</b>\n<size:10>TEMPLATE METHOD</size>\n----\nImpactReport\nBeneficiaryProgressReport\nProgramImpactReport" as beneficiary_templatemethod #FDF3E7
+  rectangle "<b>command</b>\n<size:10>COMMAND</size>\n----\nBeneficiaryCommand\nCommandHistory\nHistoryEntry\nRegisterBeneficiaryCommand\nUpdateBeneficiaryCommand\nRemoveBeneficiaryCommand\nAddNeedCommand\nUpdateNeedCommand\nRemoveNeedCommand\nDistributeCommand\nGiveDirectlyCommand" as beneficiary_command #E0F2F1
 }
 package "org.nonprofit.communication" as m_communication {
   rectangle "<b>mvc</b>\n<size:10>MVC (screen)</size>\n----\nCommunicationController\nCommunicationView" as communication_mvc #FFF8E1
@@ -85,7 +86,8 @@ event_decorator -[hidden]down- core_observer
 beneficiary_mvc -[hidden]down- beneficiary_model
 beneficiary_model -[hidden]down- beneficiary_strategy
 beneficiary_strategy -[hidden]down- beneficiary_templatemethod
-beneficiary_templatemethod -[hidden]down- core_observer
+beneficiary_templatemethod -[hidden]down- beneficiary_command
+beneficiary_command -[hidden]down- core_observer
 communication_mvc -[hidden]down- communication_model
 communication_model -[hidden]down- communication_decorator
 communication_decorator -[hidden]down- communication_strategy

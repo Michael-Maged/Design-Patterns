@@ -70,6 +70,22 @@ public class Beneficiary extends Person {
         distributions.add(distribution);
     }
 
+    // ---- Undo support (driven by BeneficiaryService for the COMMAND pattern) ----
+
+    /** Puts a removed need back where it was in the list. */
+    void restoreNeed(Need need) {
+        IdOrder.insert(needs, need, Need::getId);
+    }
+
+    /** Puts an undone distribution back where it was in the list. */
+    void restoreDistribution(Distribution distribution) {
+        IdOrder.insert(distributions, distribution, Distribution::getId);
+    }
+
+    void removeDistribution(Distribution distribution) {
+        distributions.remove(distribution);
+    }
+
     // ---- Queries ----
 
     public List<Need> openNeeds() {

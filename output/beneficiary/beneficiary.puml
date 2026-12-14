@@ -29,10 +29,24 @@ package "org.nonprofit.beneficiary.mvc  (MVC (screen))" as f_mvc #FFF8E1 {
 }
 package "org.nonprofit.beneficiary.model  (MVC Model (service and data))" as f_model #F3EEF8 {
   class Beneficiary
-  class BeneficiaryService <<Model>> <<Context>>
+  class BeneficiaryService <<Model>> <<Context>> <<Receiver>>
   class Distribution
+  class IdOrder
   class Need
   enum Urgency
+}
+package "org.nonprofit.beneficiary.command  (COMMAND)" as f_command #E0F2F1 {
+  interface BeneficiaryCommand <<Command>>
+  class CommandHistory <<Invoker>>
+  class HistoryEntry
+  class RegisterBeneficiaryCommand <<ConcreteCommand>>
+  class UpdateBeneficiaryCommand <<ConcreteCommand>>
+  class RemoveBeneficiaryCommand <<ConcreteCommand>>
+  class AddNeedCommand <<ConcreteCommand>>
+  class UpdateNeedCommand <<ConcreteCommand>>
+  class RemoveNeedCommand <<ConcreteCommand>>
+  class DistributeCommand <<ConcreteCommand>>
+  class GiveDirectlyCommand <<ConcreteCommand>>
 }
 package "org.nonprofit.beneficiary.strategy  (STRATEGY)" as f_strategy #EAF2FB {
   interface AllocationStrategy <<Strategy>>
@@ -59,6 +73,18 @@ ProgramImpactReport -up-|> ImpactReport
 UrgencyFirstAllocation .up.|> AllocationStrategy
 BeneficiaryController --> "1" BeneficiaryService
 BeneficiaryController --> "1" BeneficiaryView
+BeneficiaryController --> "1" CommandHistory
+CommandHistory --> "*" BeneficiaryCommand
+CommandHistory --> "*" HistoryEntry
+RegisterBeneficiaryCommand .up.|> BeneficiaryCommand
+UpdateBeneficiaryCommand .up.|> BeneficiaryCommand
+RemoveBeneficiaryCommand .up.|> BeneficiaryCommand
+AddNeedCommand .up.|> BeneficiaryCommand
+UpdateNeedCommand .up.|> BeneficiaryCommand
+RemoveNeedCommand .up.|> BeneficiaryCommand
+DistributeCommand .up.|> BeneficiaryCommand
+GiveDirectlyCommand .up.|> BeneficiaryCommand
+BeneficiaryCommand ..> BeneficiaryService : receiver
 BeneficiaryService --> "1" AllocationStrategy
 BeneficiaryService --> "1" Audience
 AllocationMode ..> AllocationStrategy : <<creates>>

@@ -37,6 +37,8 @@ package "org.nonprofit.app.facade" as here #E3F2FD {
     +volunteers(): VolunteerService
     +events(): EventService
     +beneficiaries(): BeneficiaryService
+    +beneficiaryHistory(): CommandHistory
+    +beneficiaryHistoryLog(): List<HistoryEntry>
     +communication(): CommunicationService
     .. everyday jobs ..
     +recordDonation(donorId, type, date, form): Donation
@@ -73,6 +75,7 @@ package "subsystems" #F3EEF8 {
   class VolunteerService
   class EventService
   class BeneficiaryService
+  class CommandHistory <<Invoker>>
   class CommunicationService
   class UserService
   class Session
@@ -89,6 +92,7 @@ DataStore --> DonationService
 DataStore --> VolunteerService
 DataStore --> EventService
 DataStore --> BeneficiaryService
+DataStore --> CommandHistory
 DataStore --> CommunicationService
 DataStore --> UserService
 

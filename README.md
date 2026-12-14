@@ -22,20 +22,20 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 | Client requirements | ✅ Done | `docs/SRS.docx` |
 | CRUD lookup tables | ✅ Done | Create / read / update / delete screens for donors, volunteers, tasks, events, beneficiaries and needs (console + GUI) |
 
-### Phase 2 (code implementation): in progress (3 of the 4 remaining patterns still missing: Command, Iterator, State)
+### Phase 2 (code implementation): in progress (2 patterns still missing: Iterator, State)
 
 | Rubric item (1 mark each) | Status | Owner |
 |---|---|---|
-| Command Pattern | ❌ Missing | **Student 4**: Beneficiary |
+| Command Pattern | ✅ Done | **Student 4**: Beneficiary (`CommandHistory`: undo / redo + who-did-what history) |
 | Adapter Pattern | ✅ Done | **Student 5**: Communication (SendGrid / Twilio / Facebook adapters) |
 | Façade Pattern | ✅ Done | **Student 3**: Core / App (`NonProfitFacade`) |
 | Template Method Pattern | ✅ Done | Donation, Volunteer, Beneficiary (Students 1, 2, 4 defend it) |
 | Iterator Pattern | ❌ Missing | **Student 2**: Volunteer |
 | State Pattern | ❌ Missing | **Student 6**: Event |
 | Proxy Pattern | ✅ Done | **Student 1**: Donation (`DonationServiceProxy`: role check + audit log) |
-| Admin Pages | ⚠️ Partial | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ✅ **Student 5**: Communication tab. ✅ **Student 1**: Donations tab. ⏳ **Every other student** adds their module's admin tab. |
+| Admin Pages | ⚠️ Partial | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ✅ **Student 5**: Communication tab. ✅ **Student 1**: Donations tab. ✅ **Student 4**: Beneficiaries tab. ⏳ **Every other student** adds their module's admin tab. |
 | Core module management | ✅ Done | **Student 3**: facade, wiring every module together |
-| All system working | ⚠️ Partial | **Everyone**. Student 3 runs the final end-to-end check. ✅ **Student 1**: Proxy, Donations tab and `App --demo` section in. |
+| All system working | ⚠️ Partial | **Everyone**. Student 3 runs the final end-to-end check. ✅ **Student 1**: Proxy, Donations tab and `App --demo` section in. ✅ **Student 4**: Command, Beneficiaries tab and `App --demo` section in. |
 
 > **The oral discussion is individual and covers every pattern in the table above.** Each student must be able to explain all of them in our code, not only their own. Use the "How to explain it" lines below to study.
 
@@ -55,7 +55,7 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 ### Order of work
 
 1. ✅ **Student 3 goes first.** Done: `User`, `Role`, `Session` (in `core.security`), the `AdminTab` interface and the admin window are in. Everyone else builds on these.
-2. **Students 1, 2, 4, 5 and 6** then build their pattern and their admin tab, in parallel. They don't depend on each other. ✅ Done: **Student 1** (Proxy + Donations tab, branch `student1-proxy`).
+2. **Students 1, 2, 4, 5 and 6** then build their pattern and their admin tab, in parallel. They don't depend on each other. ✅ Done: **Student 1** (Proxy + Donations tab, branch `student1-proxy`), **Student 4** (Command + Beneficiaries tab, branch `student4-command`).
 3. **Student 3** puts every new feature behind `NonProfitFacade` and runs the final whole-system check.
 
 ---
@@ -178,12 +178,13 @@ Singleton (`DataStore`, `EventBus`), Observer (`EventBus`), MVC main menu + Java
 - ✅ `App --demo` has a **FACADE** section (sign-in, access denied, user CRUD, `staffEvent`, `registerAttendee`, dashboard) and the scripted main menu also opens Admin.
 - ✅ Diagrams: `output/app/facade.puml`, `output/app/admin.puml`, `output/core/security.puml`, and `output/overall/overall.puml` updated. The `.svg` files next to them still need regenerating with PlantUML.
 - ✅ Proxy denied: `App --demo` section 16 (**PROXY**), and the Donations admin tab is plugged in.
-- ⏳ When the other patterns are merged: add a demo section each (Iterator browse, State transitions, Command undo, Adapter send), plug in each admin tab, then do the final clean build + demo + GUI click-through.
+- ✅ Command undo: `App --demo` section 17 (**COMMAND**), and the Beneficiaries admin tab is plugged in.
+- ⏳ When the other patterns are merged: add a demo section each (Iterator browse, State transitions, Adapter send), plug in each admin tab, then do the final clean build + demo + GUI click-through.
 
 ### Done when
 - [x] Logging in as `STAFF` hides the admin window, and logging in as `ADMIN` shows it.
 - [x] The main menu and dashboard work through `NonProfitFacade` only.
-- [ ] `App --demo` shows all 13 patterns (9 have a section now, Proxy included; waiting on Adapter, Iterator, State and Command).
+- [ ] `App --demo` shows all 13 patterns (10 have a section now, Proxy and Command included; waiting on Adapter, Iterator and State).
 - [x] Clean build + demo + GUI run without errors (as of this branch).
 
 **How to explain it:** *"The façade gives one simple interface to a complicated set of subsystems. The UI calls one method and the façade coordinates Donation, Volunteer, Event and Communication behind it."*
@@ -218,10 +219,22 @@ Strategy (`AllocationStrategy` → Urgency-first / FCFS / Equal share), Template
 ### Admin tab: "Beneficiaries"
 The command history log (each command's `describe()` text, newest first) with **Undo** and **Redo** buttons.
 
+### Phase 2 status: built (branch `student4-command`)
+- **Command** (`beneficiary/command/`): `BeneficiaryCommand` (Command: `execute`, `undo`, `describe`), `CommandHistory` (Invoker: `run`, `undo`, `redo`, `history`, two stacks) and `HistoryEntry` (time, user, Done / Undone / Redone, the command's `describe()` text).
+- **Concrete commands:** the five above plus `UpdateBeneficiaryCommand`, `RemoveBeneficiaryCommand` and `RemoveNeedCommand`, so **every** change on the screens goes through the history and undo never meets data it doesn't expect.
+- **Receiver:** `BeneficiaryService` gains public undo-support methods: `restoreBeneficiary`, `restoreNeed`, `revertNeed`, `revokeDistribution`, `restoreDistribution`. (Public, not package-private as planned above, because the commands live in `command/`, not `model/`.) They put back the **same** records, with the same ids and in the same place in every list (helper `model/IdOrder`), and send no messages. Its other logic did not change.
+- **Rules:** a command that breaks a rule (for example removing someone who has received resources) changes nothing and is **not** added to the history. A new command clears the redo stack. Redo of a distribution gives back the same distributions (same ids and shares) even if the allocation rule changed since. Only the first run of Add / Update need raises an `URGENT_NEED` alert; undo and redo don't send it again.
+- **Wiring:** `DataStore` owns one `CommandHistory`; `NonProfitFacade.beneficiaryHistory()` hands it out and `beneficiaryHistoryLog()` (admin only) gives the log. The console `BeneficiaryController` and the GUI `BeneficiaryGuiController` build commands and pass them to `history.run(...)` instead of calling the service. Both screens share the same history. `SampleData` and `facade.distributeResources` still call the service directly, so they are not in the history.
+- **Console:** Beneficiaries menu options **15. Undo**, **16. Redo**, **17. History (who did what)**.
+- **GUI:** a "Changes (Command)" bar on the Beneficiaries screen with **Undo**, **Redo** (tooltips say what they would do) and **History...**.
+- **Admin tab:** `gui.beneficiary.BeneficiaryAdminTab` (+ `BeneficiaryAdminPanel`): the history log (time, user, action, change), newest first, with **Undo**, **Redo** and **Refresh**.
+- **Demo:** `BeneficiaryDemo` section 7 and `App --demo` section 17 (**COMMAND**, last so the earlier sections are unchanged): staff distributes 4 food parcels, undo puts every need back exactly, redo gives the same distributions, a need is added and undone, then the admin reads the history.
+- **Diagrams:** `output/beneficiary/command.puml` added; `beneficiary`, `model`, `mvc`, `overall/overall`, `app/facade`, `app/singleton` and `app/admin` updated, and their `.svg` files rendered.
+
 ### Done when
-- [ ] Distribute → Undo puts the needs back exactly as they were. Redo gives the units out again.
-- [ ] The history shows each command's `describe()` text.
-- [ ] `output/beneficiary/command.puml` diagram added.
+- [x] Distribute → Undo puts the needs back exactly as they were. Redo gives the units out again.
+- [x] The history shows each command's `describe()` text.
+- [x] `output/beneficiary/command.puml` diagram added.
 
 **How to explain it:** *"Each action is an object that knows how to do and undo itself. The invoker keeps a history, so undo and redo don't need to know what the action was."*
 
@@ -369,5 +382,7 @@ java --module-path lib\javafx-sdk-21\lib --add-modules javafx.controls --enable-
 PlantUML files live in **`output/`**: one per pattern folder (`output/<module>/<folder>.puml`), one per module (`output/<module>/<module>.puml`) and `output/overall/overall.puml` for the whole system. They are kept up to date by hand, so when your code changes, update your diagram too. View them with the VS Code *PlantUML* extension or check them with `plantuml -checkonly output/**/*.puml`.
 
 The Proxy diagram is `output/donation/proxy.puml`. The `.svg` files were not regenerated for it or for the diagrams the Proxy work changed (`output/donation/donation`, `model`, `mvc`, `output/overall/overall`, `output/app/facade`, `output/app/singleton`), so render them with PlantUML before submitting.
+
+The Command diagram is `output/beneficiary/command.puml`. Its `.svg` and the ones for the diagrams the Command work changed (`output/beneficiary/beneficiary`, `model`, `mvc`, `output/overall/overall`, `output/app/facade`, `output/app/singleton`, `output/app/admin`) have been rendered.
 
 Original design notes: [`docs/superpowers/specs/2026-10-24-nonprofit-system-design.md`](docs/superpowers/specs/2026-10-24-nonprofit-system-design.md).

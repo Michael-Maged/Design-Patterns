@@ -75,7 +75,8 @@ public class App {
         EventController eventScreen = new EventController(
                 facade.events(), new EventView(in, console), true, facade::takeDeliveries);
         BeneficiaryController beneficiaryScreen = new BeneficiaryController(
-                facade.beneficiaries(), new BeneficiaryView(in, console), true, facade::takeDeliveries);
+                facade.beneficiaries(), facade.beneficiaryHistory(), new BeneficiaryView(in, console), true,
+                facade::takeDeliveries);
         CommunicationController communicationScreen = new CommunicationController(
                 facade.communication(), new CommunicationView(in, console), true,
                 facade::membersOf, facade::findPerson, facade::eventAudience);

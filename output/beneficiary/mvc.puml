@@ -24,12 +24,16 @@ top to bottom direction
 package "org.nonprofit.beneficiary.mvc" as here #FFF8E1 {
   class BeneficiaryController <<Controller>> {
     -service: BeneficiaryService
+    -history: CommandHistory
     -view: BeneficiaryView
     -embedded: boolean
     -deliveries: Supplier<List<String>>
     --
-    +BeneficiaryController(service: BeneficiaryService, view: BeneficiaryView, embedded: boolean, deliveries: Supplier<List<String>>)
+    +BeneficiaryController(service: BeneficiaryService, history: CommandHistory, view: BeneficiaryView, embedded: boolean, deliveries: Supplier<List<String>>)
     +run(): void
+    -undo(): void
+    -redo(): void
+    -showHistory(): void
   }
   class BeneficiaryView <<View>> {
     -in: Scanner
@@ -47,15 +51,24 @@ package "org.nonprofit.beneficiary.mvc" as here #FFF8E1 {
   }
 }
 package "org.nonprofit.beneficiary.model" as other0 #F5F5F5 {
-  class BeneficiaryService <<Model>> <<Context>>
+  class BeneficiaryService <<Model>> <<Context>> <<Receiver>>
+}
+package "org.nonprofit.beneficiary.command" as other1 #F5F5F5 {
+  class CommandHistory <<Invoker>>
+  interface BeneficiaryCommand <<Command>>
 }
 
 BeneficiaryController --> "1" BeneficiaryService : service
 BeneficiaryController --> "1" BeneficiaryView : view
+BeneficiaryController --> "1" CommandHistory : history
+BeneficiaryController ..> BeneficiaryCommand : creates
 
 note as N1
   BeneficiaryView (View) prints; BeneficiaryController
   (Controller) calls BeneficiaryService (Model) and shows
   the deliveries passed in after each action.
+  Every change is built as a command and run through
+  CommandHistory (COMMAND), so options 15-17 can undo,
+  redo and list the history.
 end note
 @enduml

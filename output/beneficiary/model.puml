@@ -35,13 +35,16 @@ package "org.nonprofit.beneficiary.model" as here #F3EEF8 {
     ~addNeed(need: Need): void
     ~removeNeed(need: Need): void
     ~addDistribution(distribution: Distribution): void
+    ~restoreNeed(need: Need): void
+    ~restoreDistribution(distribution: Distribution): void
+    ~removeDistribution(distribution: Distribution): void
     +openNeeds(): List<Need>
     +unitsReceived(): int
     +summary(): String
   }
-  class BeneficiaryService <<Model>> <<Context>> {
-    -beneficiaries: Map<String, Beneficiary>
-    -needs: Map<String, Need>
+  class BeneficiaryService <<Model>> <<Context>> <<Receiver>> {
+    -beneficiaries: LinkedHashMap<String, Beneficiary>
+    -needs: LinkedHashMap<String, Need>
     -distributions: List<Distribution>
     -bus: EventBus
     -strategy: AllocationStrategy
@@ -66,6 +69,13 @@ package "org.nonprofit.beneficiary.model" as here #F3EEF8 {
     +giveDirectly(needId: String, units: int, program: String, date: LocalDate): Distribution
     +listDistributions(): List<Distribution>
     +listPrograms(): List<String>
+    .. undo support (COMMAND Receiver) ..
+    +restoreBeneficiary(beneficiary: Beneficiary): Beneficiary
+    +restoreNeed(need: Need): Need
+    +revertNeed(needId: String, quantity: int, urgency: Urgency): Need
+    +revokeDistribution(distribution: Distribution): void
+    +restoreDistribution(distribution: Distribution): Distribution
+    ..
     +programImpactReport(program: String, date: LocalDate): String
     +progressReport(beneficiaryId: String, date: LocalDate): String
   }
@@ -95,10 +105,17 @@ package "org.nonprofit.beneficiary.model" as here #F3EEF8 {
     ~Need(beneficiary: Beneficiary, category: String, quantity: int, urgency: Urgency, requestedOn: LocalDate)
     ~update(quantity: int, urgency: Urgency): void
     ~receive(units: int): void
+    ~giveBack(units: int): void
     +remaining(): int
     +isMet(): boolean
     +percentMet(): double
     +summary(): String
+  }
+  class IdOrder {
+    -IdOrder()
+    ~{static} number(id: String): int
+    ~{static} insert(list: List<T>, item: T, idOf: Function<T, String>): void
+    ~{static} put(map: LinkedHashMap<String, V>, id: String, value: V): void
   }
   enum Urgency {
     LOW
@@ -132,5 +149,9 @@ note as N1
   needs. HIGH urgency needs publish URGENT_NEED to the
   urgentResponders Audience; distributions publish
   RESOURCE_DISTRIBUTED.
+  It is also the COMMAND Receiver: the commands in
+  beneficiary.command do the work through it and undo / redo
+  through its undo-support methods, which put the same records
+  back in their old place (IdOrder) and send no messages.
 end note
 @enduml

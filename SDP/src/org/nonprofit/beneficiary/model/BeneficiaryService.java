@@ -25,10 +25,16 @@ import org.nonprofit.beneficiary.strategy.UrgencyFirstAllocation;
  * Keeps beneficiaries and their needs, shares out limited stock using the
  * current {@link AllocationStrategy}, records every distribution and
  * produces {@link ImpactReport}s.
+ *
+ * COMMAND pattern (Receiver): the screens change beneficiary data through
+ * the commands in {@code org.nonprofit.beneficiary.command}, which call this
+ * service to do the work and its undo-support methods ({@link #revokeDistribution},
+ * {@link #restoreDistribution}, {@link #restoreBeneficiary}, {@link #restoreNeed},
+ * {@link #revertNeed}) to undo and redo it.
  */
 public class BeneficiaryService {
-    private final Map<String, Beneficiary> beneficiaries = new LinkedHashMap<>();
-    private final Map<String, Need> needs = new LinkedHashMap<>();
+    private final LinkedHashMap<String, Beneficiary> beneficiaries = new LinkedHashMap<>();
+    private final LinkedHashMap<String, Need> needs = new LinkedHashMap<>();
     private final List<Distribution> distributions = new ArrayList<>();
     private final EventBus bus = EventBus.getInstance();
     private AllocationStrategy strategy = new UrgencyFirstAllocation();
@@ -264,6 +270,81 @@ public class BeneficiaryService {
             }
         }
         return programs;
+    }
+
+    // ---- Undo support (COMMAND pattern: this service is the Receiver) ----
+    //
+    // The commands in org.nonprofit.beneficiary.command call these to undo and
+    // redo. They put back the same objects, with the same ids and in the same
+    // place in every list, so an undo leaves things exactly as they were.
+    // They send no messages: the beneficiary was told when it really happened.
+
+    /**
+     * Puts back a beneficiary who was removed (or whose registration was
+     * undone), together with the needs they still hold.
+     */
+    public Beneficiary restoreBeneficiary(Beneficiary beneficiary) {
+        if (beneficiary == null) {
+            throw new IllegalArgumentException("Beneficiary is required");
+        }
+        if (beneficiaries.containsKey(beneficiary.getId())) {
+            throw new IllegalStateException(beneficiary.getId() + " is already registered");
+        }
+        IdOrder.put(beneficiaries, beneficiary.getId(), beneficiary);
+        for (Need need : beneficiary.getNeeds()) {
+            IdOrder.put(needs, need.getId(), need);
+        }
+        return beneficiary;
+    }
+
+    /** Puts back a need that was removed (or whose adding was undone). Its beneficiary must still be registered. */
+    public Need restoreNeed(Need need) {
+        if (need == null) {
+            throw new IllegalArgumentException("Need is required");
+        }
+        requireBeneficiary(need.getBeneficiary().getId());
+        if (needs.containsKey(need.getId())) {
+            throw new IllegalStateException(need.getId() + " is already on file");
+        }
+        need.getBeneficiary().restoreNeed(need);
+        IdOrder.put(needs, need.getId(), need);
+        return need;
+    }
+
+    /**
+     * Sets a need's quantity and urgency back to earlier values. Unlike
+     * {@link #updateNeed} it sends no URGENT_NEED alert, because going back
+     * to HIGH is not a new emergency.
+     */
+    public Need revertNeed(String needId, int quantity, Urgency urgency) {
+        Need need = requireNeed(needId);
+        need.update(quantity, urgency);
+        return need;
+    }
+
+    /** Takes back a distribution: the units count as still needed again and the record is removed. */
+    public void revokeDistribution(Distribution distribution) {
+        if (distribution == null || !distributions.contains(distribution)) {
+            throw new IllegalStateException("That distribution is not on file");
+        }
+        distribution.getNeed().giveBack(distribution.getQuantity());
+        distribution.getBeneficiary().removeDistribution(distribution);
+        distributions.remove(distribution);
+    }
+
+    /** Hands out a revoked distribution again, as the same record (same id, program and date). */
+    public Distribution restoreDistribution(Distribution distribution) {
+        if (distribution == null) {
+            throw new IllegalArgumentException("Distribution is required");
+        }
+        if (distributions.contains(distribution)) {
+            throw new IllegalStateException(distribution.getId() + " is already on file");
+        }
+        Need need = requireNeed(distribution.getNeed().getId());
+        need.receive(distribution.getQuantity());
+        need.getBeneficiary().restoreDistribution(distribution);
+        IdOrder.insert(distributions, distribution, Distribution::getId);
+        return distribution;
     }
 
     // ---- Impact reports (Template Method) ----

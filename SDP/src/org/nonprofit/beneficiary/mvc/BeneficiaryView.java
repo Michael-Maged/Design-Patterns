@@ -34,7 +34,8 @@ public class BeneficiaryView {
             "List beneficiaries", "Register a beneficiary", "Update a beneficiary", "Remove a beneficiary",
             "Add a need", "Update a need", "Remove a need", "List open needs",
             "Change the allocation rule", "Preview a distribution", "Distribute stock",
-            "Give directly to one need", "List distributions", "Impact report"};
+            "Give directly to one need", "List distributions", "Impact report",
+            "Undo the last change", "Redo", "History (who did what)"};
         out.println();
         out.println("========== BENEFICIARIES ==========");
         out.println("Allocation rule: " + currentRule);

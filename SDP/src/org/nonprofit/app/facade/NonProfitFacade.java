@@ -6,6 +6,8 @@ import java.util.List;
 
 import org.nonprofit.app.singleton.BroadcastGroup;
 import org.nonprofit.app.singleton.DataStore;
+import org.nonprofit.beneficiary.command.CommandHistory;
+import org.nonprofit.beneficiary.command.HistoryEntry;
 import org.nonprofit.beneficiary.model.BeneficiaryService;
 import org.nonprofit.beneficiary.model.Distribution;
 import org.nonprofit.communication.model.CommunicationService;
@@ -58,6 +60,11 @@ import org.nonprofit.volunteer.model.VolunteerService;
  * needs the ADMIN or FINANCE role and every call is audited; no screen had to
  * change. The facade's own jobs ({@link #recordDonation}, {@link #dashboardSummary})
  * still use the real service.
+ *
+ * {@link #beneficiaryHistory()} hands out the Beneficiaries COMMAND history
+ * (the Invoker): the Beneficiaries screens run every change through it, so
+ * it can be undone and redone, and the admin tab reads its log
+ * ({@link #beneficiaryHistoryLog()}).
  */
 public class NonProfitFacade {
     private final DataStore store;
@@ -112,6 +119,8 @@ public class NonProfitFacade {
     public VolunteerService volunteers() { return store.getVolunteerService(); }
     public EventService events() { return store.getEventService(); }
     public BeneficiaryService beneficiaries() { return store.getBeneficiaryService(); }
+    /** COMMAND: the Invoker the Beneficiaries screens send every change through (undo / redo). */
+    public CommandHistory beneficiaryHistory() { return store.getBeneficiaryHistory(); }
     public CommunicationService communication() { return store.getCommunicationService(); }
 
     /** Every call made through {@link #donations()}, oldest first. For the admin pages only. */
@@ -124,6 +133,12 @@ public class NonProfitFacade {
     public List<AuditEntry> deniedDonationAttempts() {
         Session.require(Role.ADMIN);
         return store.getDonationProxy().getDeniedEntries();
+    }
+
+    /** Every beneficiary change, undo and redo, with who did it, oldest first. For the admin pages only. */
+    public List<HistoryEntry> beneficiaryHistoryLog() {
+        Session.require(Role.ADMIN);
+        return store.getBeneficiaryHistory().history();
     }
 
     // ===================== Everyday jobs (one module each) =====================

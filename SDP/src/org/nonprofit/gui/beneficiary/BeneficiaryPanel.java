@@ -23,6 +23,7 @@ import javafx.scene.control.SplitPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -31,7 +32,8 @@ import javafx.util.StringConverter;
 /**
  * MVC pattern (view) of the Beneficiaries screen in the GUI: the
  * beneficiaries, needs and distributions tables, their buttons and the
- * allocation-rule bar. It only shows what it is given and reports clicks;
+ * allocation-rule bar, and the Undo / Redo / History bar of the COMMAND
+ * history. It only shows what it is given and reports clicks;
  * {@link BeneficiaryGuiController} decides what happens.
  */
 public class BeneficiaryPanel extends BorderPane {
@@ -64,6 +66,11 @@ public class BeneficiaryPanel extends BorderPane {
     private final Button distribute = Ui.button("Distribute stock...", "beneficiaries-distribute");
     private final Label previewResult = new Label();
     private final Label status = Ui.statusBar("beneficiaries-status");
+
+    private final Button undo = Ui.button("Undo", "beneficiaries-undo");
+    private final Button redo = Ui.button("Redo", "beneficiaries-redo");
+    private final Button history = Ui.button("History...", "beneficiaries-history");
+    private final Label nextUndo = new Label();
 
     /** True while the controller sets the rule, so that is not reported as the user's choice. */
     private boolean showingRule;
@@ -109,7 +116,13 @@ public class BeneficiaryPanel extends BorderPane {
         Label stockTitle = new Label("Limited stock:");
         HBox stockRow = new HBox(10, stockTitle, preview, distribute, previewResult);
         stockRow.setAlignment(Pos.CENTER_LEFT);
-        VBox ruleBar = new VBox(6, ruleRow, stockRow);
+        nextUndo.setId("beneficiaries-next-undo");
+        nextUndo.getStyleClass().add("muted");
+        Label changesTitle = new Label("Changes (Command):");
+        changesTitle.getStyleClass().add("info-bar-title");
+        HBox changesRow = new HBox(10, changesTitle, undo, redo, history, nextUndo);
+        changesRow.setAlignment(Pos.CENTER_LEFT);
+        VBox ruleBar = new VBox(6, ruleRow, stockRow, changesRow);
         ruleBar.getStyleClass().add("info-bar");
 
         VBox top = new VBox(10, Ui.header("Beneficiaries",
@@ -233,6 +246,20 @@ public class BeneficiaryPanel extends BorderPane {
         status.setText(text);
     }
 
+    /**
+     * Turns Undo and Redo on or off and says what they would do.
+     *
+     * @param undoText what Undo would undo, or null if nothing
+     * @param redoText what Redo would redo, or null if nothing
+     */
+    public void showUndoRedo(String undoText, String redoText) {
+        undo.setDisable(undoText == null);
+        redo.setDisable(redoText == null);
+        undo.setTooltip(undoText == null ? null : new Tooltip("Undo: " + undoText));
+        redo.setTooltip(redoText == null ? null : new Tooltip("Redo: " + redoText));
+        nextUndo.setText(undoText == null ? "Nothing to undo." : "Last change: " + undoText);
+    }
+
     // ---- What the user selected ----
 
     /** @return the selected beneficiary, or null */
@@ -274,6 +301,10 @@ public class BeneficiaryPanel extends BorderPane {
     public void onPreview(Runnable action) { preview.setOnAction(e -> action.run()); }
     public void onDistribute(Runnable action) { distribute.setOnAction(e -> action.run()); }
     public void onImpactReport(Runnable action) { impactReport.setOnAction(e -> action.run()); }
+
+    public void onUndo(Runnable action) { undo.setOnAction(e -> action.run()); }
+    public void onRedo(Runnable action) { redo.setOnAction(e -> action.run()); }
+    public void onHistory(Runnable action) { history.setOnAction(e -> action.run()); }
 
     /** Called when the user picks another rule in the drop-down. */
     public void onRuleChanged(Consumer<AllocationMode> action) { ruleListener = action; }
