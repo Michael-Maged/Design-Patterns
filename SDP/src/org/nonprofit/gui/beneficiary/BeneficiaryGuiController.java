@@ -7,6 +7,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import org.nonprofit.beneficiary.command.AddNeedCommand;
+import org.nonprofit.beneficiary.command.BeneficiaryCommand;
+import org.nonprofit.beneficiary.command.CommandHistory;
+import org.nonprofit.beneficiary.command.DistributeCommand;
+import org.nonprofit.beneficiary.command.GiveDirectlyCommand;
+import org.nonprofit.beneficiary.command.HistoryEntry;
+import org.nonprofit.beneficiary.command.RegisterBeneficiaryCommand;
+import org.nonprofit.beneficiary.command.RemoveBeneficiaryCommand;
+import org.nonprofit.beneficiary.command.RemoveNeedCommand;
+import org.nonprofit.beneficiary.command.UpdateBeneficiaryCommand;
+import org.nonprofit.beneficiary.command.UpdateNeedCommand;
 import org.nonprofit.beneficiary.strategy.AllocationMode;
 import org.nonprofit.beneficiary.model.Beneficiary;
 import org.nonprofit.beneficiary.model.BeneficiaryService;
@@ -30,9 +41,15 @@ import org.nonprofit.gui.common.ScreenActions;
  * The rule drop-down swaps the service's STRATEGY at runtime, so the same
  * stock is split differently (see Preview); the progress and program impact
  * reports come from the module's TEMPLATE METHOD.
+ *
+ * COMMAND pattern (Client): every change (register, edit, remove, needs,
+ * distributions) is built as a command and run by the {@link CommandHistory}
+ * (the Invoker), the same one the console screen and the admin tab use, so
+ * Undo and Redo work whichever screen made the change.
  */
 public class BeneficiaryGuiController {
     private final BeneficiaryService service;
+    private final CommandHistory history;
     private final BeneficiaryPanel panel;
     private final Dialogs dialogs;
     private final ScreenActions actions;
@@ -43,12 +60,14 @@ public class BeneficiaryGuiController {
     private String lastProgram = "";
 
     /**
+     * @param history    the Invoker every change goes through ({@code facade.beneficiaryHistory()})
      * @param deliveries the messages Communication sent since the last call
      *                   ({@code CommunicationService::takeOutput}); this module does not import Communication
      */
-    public BeneficiaryGuiController(BeneficiaryService service, Dialogs dialogs, Feed feed,
+    public BeneficiaryGuiController(BeneficiaryService service, CommandHistory history, Dialogs dialogs, Feed feed,
                                     Supplier<List<String>> deliveries) {
         this.service = service;
+        this.history = history;
         this.dialogs = dialogs;
         this.panel = new BeneficiaryPanel(List.of(AllocationMode.values()), mode -> mode.create().name());
         this.actions = new ScreenActions(dialogs, feed, deliveries, this::refresh);
@@ -68,6 +87,10 @@ public class BeneficiaryGuiController {
         panel.onPreview(() -> actions.run(this::preview));
         panel.onDistribute(() -> actions.run(this::distribute));
         panel.onImpactReport(() -> actions.run(this::impactReport));
+
+        panel.onUndo(() -> actions.run(this::undo));
+        panel.onRedo(() -> actions.run(this::redo));
+        panel.onHistory(() -> actions.run(this::showHistory));
         refresh();
     }
 
@@ -83,6 +106,7 @@ public class BeneficiaryGuiController {
         AllocationMode mode = currentMode();
         panel.showRule(mode, mode == null ? service.getStrategy().name() : describe(mode));
         showLivePreview();
+        panel.showUndoRedo(history.nextUndo(), history.nextRedo());
     }
 
     // ---- Beneficiaries ----
@@ -91,10 +115,10 @@ public class BeneficiaryGuiController {
         Form form = beneficiaryForm("Register a beneficiary", "", "", "", ContactPreference.SMS, "", "");
         dialogs.form(form).ifPresent(values -> {
             // The Beneficiary constructor refuses a blank name or area and a household below 1.
-            Beneficiary beneficiary = service.registerBeneficiary(new Beneficiary(values.text("name"),
-                    Inputs.orNull(values.text("email")), Inputs.orNull(values.text("phone")),
+            Beneficiary beneficiary = history.run(new RegisterBeneficiaryCommand(service, new Beneficiary(
+                    values.text("name"), Inputs.orNull(values.text("email")), Inputs.orNull(values.text("phone")),
                     values.choice("contact", ContactPreference.class), values.text("area"),
-                    Inputs.whole(values.text("household"), "Household size")));
+                    Inputs.whole(values.text("household"), "Household size")))).getBeneficiary();
             refresh(); // so the new row is in the table and can be selected
             panel.selectBeneficiary(beneficiary.getId());
             panel.showStatus("Registered " + beneficiary.getName() + " as " + beneficiary.getId() + ".");
@@ -107,9 +131,10 @@ public class BeneficiaryGuiController {
                 b.getPhone(), b.getPreferredContact(), b.getArea(), String.valueOf(b.getHouseholdSize()));
         dialogs.form(form).ifPresent(values -> {
             // The service checks everything first, so a rejected update changes nothing.
-            service.updateBeneficiary(b.getId(), values.text("name"), Inputs.orNull(values.text("email")),
-                    Inputs.orNull(values.text("phone")), values.choice("contact", ContactPreference.class),
-                    values.text("area"), Inputs.whole(values.text("household"), "Household size"));
+            history.run(new UpdateBeneficiaryCommand(service, b.getId(), values.text("name"),
+                    Inputs.orNull(values.text("email")), Inputs.orNull(values.text("phone")),
+                    values.choice("contact", ContactPreference.class), values.text("area"),
+                    Inputs.whole(values.text("household"), "Household size")));
             panel.showStatus("Updated the details of " + b.getName() + ".");
         });
     }
@@ -128,9 +153,9 @@ public class BeneficiaryGuiController {
     private void removeBeneficiary() {
         Beneficiary b = requireSelectedBeneficiary();
         if (dialogs.confirm("Remove " + b.getName() + " (" + b.getId() + ") and their needs? "
-                + "Someone who has already received anything is kept for the reports.")
-                && service.removeBeneficiary(b.getId())) {
-            panel.showStatus("Removed " + b.getName() + " and their needs.");
+                + "Someone who has already received anything is kept for the reports.")) {
+            history.run(new RemoveBeneficiaryCommand(service, b.getId()));
+            panel.showStatus("Removed " + b.getName() + " and their needs (Undo puts them back).");
         }
     }
 
@@ -176,9 +201,9 @@ public class BeneficiaryGuiController {
                 throw new IllegalArgumentException("Beneficiary is required");
             }
             // A HIGH need is announced to the volunteers by the service (URGENT_NEED).
-            Need need = service.addNeed(b.getId(), values.text("category"),
+            Need need = history.run(new AddNeedCommand(service, b.getId(), values.text("category"),
                     Inputs.whole(values.text("quantity"), "Quantity"), values.choice("urgency", Urgency.class),
-                    values.date("requested"));
+                    values.date("requested"))).getNeed();
             refresh();
             panel.selectNeed(need.getId());
             panel.showStatus("Added " + need.getId() + ": " + need.getQuantity() + " x " + need.getCategory()
@@ -195,8 +220,8 @@ public class BeneficiaryGuiController {
                 .choice("urgency", "Urgency", List.of(Urgency.values()), need.getUrgency());
         dialogs.form(form).ifPresent(values -> {
             Urgency before = need.getUrgency();
-            service.updateNeed(need.getId(), Inputs.whole(values.text("quantity"), "Quantity"),
-                    values.choice("urgency", Urgency.class));
+            history.run(new UpdateNeedCommand(service, need.getId(),
+                    Inputs.whole(values.text("quantity"), "Quantity"), values.choice("urgency", Urgency.class)));
             boolean alerted = before != Urgency.HIGH && need.getUrgency() == Urgency.HIGH && !need.isMet();
             panel.showStatus("Updated " + need.getId() + (alerted ? " (urgent alert sent)." : "."));
         });
@@ -206,7 +231,7 @@ public class BeneficiaryGuiController {
         Need need = requireSelectedNeed();
         if (dialogs.confirm("Remove " + need.getId() + " (" + need.getCategory() + " for "
                 + need.getBeneficiary().getName() + ")?")) {
-            service.removeNeed(need.getId());
+            history.run(new RemoveNeedCommand(service, need.getId()));
             panel.showStatus("Removed " + need.getId() + ".");
         }
     }
@@ -221,11 +246,38 @@ public class BeneficiaryGuiController {
                 .date("date", "Date", LocalDate.now());
         dialogs.form(form).ifPresent(values -> {
             int units = Inputs.whole(values.text("units"), "Units");
-            Distribution d = service.giveDirectly(need.getId(), units, values.text("program"), values.date("date"));
+            Distribution d = history.run(new GiveDirectlyCommand(service, need.getId(), units,
+                    values.text("program"), values.date("date"))).getDistribution();
             lastProgram = d.getProgram();
             panel.showStatus("Recorded " + d.getId() + ": " + d.getQuantity() + " x " + d.getCategory() + " to "
                     + d.getBeneficiary().getName() + " (" + d.getProgram() + ").");
         });
+    }
+
+    // ---- Undo, redo and history (Command) ----
+
+    private void undo() {
+        BeneficiaryCommand command = history.undo();
+        panel.showStatus("Undone: " + command.describe());
+    }
+
+    private void redo() {
+        BeneficiaryCommand command = history.redo();
+        panel.showStatus("Redone: " + command.describe());
+    }
+
+    /** Every change, undo and redo so far, newest first. */
+    private void showHistory() {
+        List<HistoryEntry> entries = history.history();
+        if (entries.isEmpty()) {
+            dialogs.info("Nothing has been changed yet.");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            sb.append(entries.get(i)).append('\n');
+        }
+        dialogs.text("Beneficiary changes (newest first)", sb.toString().stripTrailing());
     }
 
     // ---- Allocation (Strategy in the model) ----
@@ -282,13 +334,17 @@ public class BeneficiaryGuiController {
             lastCategory = category;
             lastUnits = units;
             lastProgram = program;
+            if (shares.isEmpty()) {
+                throw new IllegalStateException("Nobody has an open need for " + category);
+            }
             if (!dialogs.confirm(service.getStrategy().name() + " would share " + units + " x " + category + ":\n\n"
                     + splitLines(shares) + "\n" + handedOut(shares, units)
                     + "\n\nHand this out under \"" + program + "\" on " + date + "?")) {
                 panel.showStatus("Nothing was handed out.");
                 return;
             }
-            List<Distribution> made = service.distribute(program, category, units, date);
+            List<Distribution> made = history.run(new DistributeCommand(service, program, category, units, date))
+                    .getDistributions();
             int total = 0;
             for (Distribution d : made) {
                 total += d.getQuantity();
