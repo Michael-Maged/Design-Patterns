@@ -46,6 +46,12 @@ package "org.nonprofit.gui.communication (JavaFX)" #E8F5E9 {
 }
 class CommunicationService <<Model>>
 
+package "org.nonprofit.gui.beneficiary (JavaFX)" #E0F2F1 {
+  class BeneficiaryAdminTab <<Controller>>
+  class BeneficiaryAdminPanel <<View>>
+}
+class CommandHistory <<Invoker>>
+
 class NonProfitFacade <<Facade>>
 
 LoginController --> LoginView
@@ -57,6 +63,10 @@ AdminTab <|.. UsersTab
 AdminTab <|.. CommunicationAdminTab
 CommunicationAdminTab --> CommunicationAdminPanel
 CommunicationAdminTab --> CommunicationService
+AdminTab <|.. BeneficiaryAdminTab
+BeneficiaryAdminTab --> BeneficiaryAdminPanel
+BeneficiaryAdminTab --> CommandHistory : undo / redo
+BeneficiaryAdminTab ..> NonProfitFacade : beneficiaryHistoryLog()
 AdminPanel o-- "*" AdminTab
 UsersTab --> UsersPanel
 UsersTab --> NonProfitFacade

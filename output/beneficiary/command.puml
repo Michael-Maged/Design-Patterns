@@ -1,0 +1,204 @@
+' Written by hand from the Java source on 2026-12-14.
+
+@startuml beneficiary_command
+' Folder org.nonprofit.beneficiary.command: the COMMAND pattern (with undo / redo).
+' Every class in the package with its members; classes from other packages by name only.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 60
+skinparam noteBackgroundColor #FFFDE7
+hide circle
+hide empty members
+title beneficiary / command  (COMMAND)
+top to bottom direction
+
+package "org.nonprofit.beneficiary.mvc + org.nonprofit.gui.beneficiary" as client #FFF8E1 {
+  class BeneficiaryController <<Client>>
+  class BeneficiaryGuiController <<Client>>
+  class BeneficiaryAdminTab
+}
+
+package "org.nonprofit.beneficiary.command" as here #E0F2F1 {
+  class CommandHistory <<Invoker>> {
+    -undoStack: Deque<BeneficiaryCommand>
+    -redoStack: Deque<BeneficiaryCommand>
+    -log: List<HistoryEntry>
+    --
+    +run(command: T extends BeneficiaryCommand): T
+    +undo(): BeneficiaryCommand
+    +redo(): BeneficiaryCommand
+    +canUndo(): boolean
+    +canRedo(): boolean
+    +nextUndo(): String
+    +nextRedo(): String
+    +history(): List<HistoryEntry>
+    -record(action: Action, command: BeneficiaryCommand): void
+  }
+  interface BeneficiaryCommand <<Command>> {
+    +{abstract} execute(): void
+    +{abstract} undo(): void
+    +{abstract} describe(): String
+  }
+  class HistoryEntry {
+    +{static} NOBODY: String
+    -time: LocalDateTime
+    -username: String
+    -action: Action
+    -description: String
+    --
+    +HistoryEntry(time: LocalDateTime, username: String, action: Action, description: String)
+    +getTime(): LocalDateTime
+    +getUsername(): String
+    +getAction(): Action
+    +getDescription(): String
+    +getTimeText(): String
+    +describe(): String
+    +toString(): String
+  }
+  enum "HistoryEntry.Action" as Action {
+    DONE
+    UNDONE
+    REDONE
+  }
+
+  class RegisterBeneficiaryCommand <<ConcreteCommand>> {
+    -service: BeneficiaryService
+    -beneficiary: Beneficiary
+    -doneBefore: boolean
+    --
+    +RegisterBeneficiaryCommand(service: BeneficiaryService, beneficiary: Beneficiary)
+    +getBeneficiary(): Beneficiary
+  }
+  class UpdateBeneficiaryCommand <<ConcreteCommand>> {
+    -service: BeneficiaryService
+    -beneficiaryId: String
+    -after: Details
+    -before: Details
+    -changes: List<String>
+    -name: String
+    --
+    +UpdateBeneficiaryCommand(service, beneficiaryId, name, email, phone, preferredContact, area, householdSize)
+  }
+  class RemoveBeneficiaryCommand <<ConcreteCommand>> {
+    -service: BeneficiaryService
+    -beneficiaryId: String
+    -removed: Beneficiary
+    --
+    +RemoveBeneficiaryCommand(service: BeneficiaryService, beneficiaryId: String)
+  }
+  class AddNeedCommand <<ConcreteCommand>> {
+    -service: BeneficiaryService
+    -beneficiaryId: String
+    -category: String
+    -quantity: int
+    -urgency: Urgency
+    -requestedOn: LocalDate
+    -need: Need
+    --
+    +AddNeedCommand(service, beneficiaryId, category, quantity, urgency, requestedOn)
+    +getNeed(): Need
+  }
+  class UpdateNeedCommand <<ConcreteCommand>> {
+    -service: BeneficiaryService
+    -needId: String
+    -newQuantity: int
+    -newUrgency: Urgency
+    -oldQuantity: Integer
+    -oldUrgency: Urgency
+    --
+    +UpdateNeedCommand(service: BeneficiaryService, needId: String, quantity: int, urgency: Urgency)
+  }
+  class RemoveNeedCommand <<ConcreteCommand>> {
+    -service: BeneficiaryService
+    -needId: String
+    -removed: Need
+    --
+    +RemoveNeedCommand(service: BeneficiaryService, needId: String)
+  }
+  class DistributeCommand <<ConcreteCommand>> {
+    -service: BeneficiaryService
+    -program: String
+    -category: String
+    -units: int
+    -date: LocalDate
+    -made: List<Distribution>
+    -rule: String
+    --
+    +DistributeCommand(service, program, category, units, date)
+    +getDistributions(): List<Distribution>
+  }
+  class GiveDirectlyCommand <<ConcreteCommand>> {
+    -service: BeneficiaryService
+    -needId: String
+    -units: int
+    -program: String
+    -date: LocalDate
+    -made: Distribution
+    --
+    +GiveDirectlyCommand(service, needId, units, program, date)
+    +getDistribution(): Distribution
+  }
+}
+
+package "org.nonprofit.beneficiary.model" as model #F3EEF8 {
+  class BeneficiaryService <<Receiver>> {
+    .. the work ..
+    +registerBeneficiary(...) / updateBeneficiary(...) / removeBeneficiary(...)
+    +addNeed(...) / updateNeed(...) / removeNeed(...)
+    +distribute(...) / giveDirectly(...)
+    .. undo support ..
+    +restoreBeneficiary(beneficiary: Beneficiary): Beneficiary
+    +restoreNeed(need: Need): Need
+    +revertNeed(needId: String, quantity: int, urgency: Urgency): Need
+    +revokeDistribution(distribution: Distribution): void
+    +restoreDistribution(distribution: Distribution): Distribution
+  }
+}
+
+package "org.nonprofit.core.security" as security #F1F8E9 {
+  class Session
+}
+
+BeneficiaryController --> "1" CommandHistory : history
+BeneficiaryGuiController --> "1" CommandHistory : history
+BeneficiaryAdminTab --> "1" CommandHistory : history
+BeneficiaryController ..> BeneficiaryCommand : creates
+BeneficiaryGuiController ..> BeneficiaryCommand : creates
+
+CommandHistory o--> "*" BeneficiaryCommand : undoStack, redoStack
+CommandHistory --> "*" HistoryEntry : log
+CommandHistory ..> Session : currentUser()
+HistoryEntry --> Action : action
+
+RegisterBeneficiaryCommand .up.|> BeneficiaryCommand
+UpdateBeneficiaryCommand .up.|> BeneficiaryCommand
+RemoveBeneficiaryCommand .up.|> BeneficiaryCommand
+AddNeedCommand .up.|> BeneficiaryCommand
+UpdateNeedCommand .up.|> BeneficiaryCommand
+RemoveNeedCommand .up.|> BeneficiaryCommand
+DistributeCommand .up.|> BeneficiaryCommand
+GiveDirectlyCommand .up.|> BeneficiaryCommand
+
+RegisterBeneficiaryCommand --> "1" BeneficiaryService : service
+UpdateBeneficiaryCommand --> "1" BeneficiaryService : service
+RemoveBeneficiaryCommand --> "1" BeneficiaryService : service
+AddNeedCommand --> "1" BeneficiaryService : service
+UpdateNeedCommand --> "1" BeneficiaryService : service
+RemoveNeedCommand --> "1" BeneficiaryService : service
+DistributeCommand --> "1" BeneficiaryService : service
+GiveDirectlyCommand --> "1" BeneficiaryService : service
+
+note as N1
+  <b>COMMAND</b>: every change to beneficiary data is an object
+  (ConcreteCommand) that knows how to execute() and undo()
+  itself on the Receiver (BeneficiaryService).
+  The screens (Clients) build a command and hand it to
+  CommandHistory (Invoker): run() executes it and pushes it on
+  the undo stack; undo() / redo() move it between the two stacks
+  without knowing what the command does. Undo and redo put back
+  the same records (same ids, same place); a failed command is
+  not kept. Each run / undo / redo is logged with the signed-in
+  user (HistoryEntry), shown in the Beneficiaries admin tab.
+end note
+@enduml
