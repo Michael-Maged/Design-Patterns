@@ -229,7 +229,7 @@ The command history log (each command's `describe()` text, newest first) with **
 - **GUI:** a "Changes (Command)" bar on the Beneficiaries screen with **Undo**, **Redo** (tooltips say what they would do) and **History...**.
 - **Admin tab:** `gui.beneficiary.BeneficiaryAdminTab` (+ `BeneficiaryAdminPanel`): the history log (time, user, action, change), newest first, with **Undo**, **Redo** and **Refresh**.
 - **Demo:** `BeneficiaryDemo` section 7 and `App --demo` section 17 (**COMMAND**, last so the earlier sections are unchanged): staff distributes 4 food parcels, undo puts every need back exactly, redo gives the same distributions, a need is added and undone, then the admin reads the history.
-- **Diagrams:** `output/beneficiary/command.puml` added; `beneficiary`, `model`, `mvc`, `overall/overall`, `app/facade`, `app/singleton` and `app/admin` updated. The `.svg` files still need regenerating.
+- **Diagrams:** `output/beneficiary/command.puml` added; `beneficiary`, `model`, `mvc`, `overall/overall`, `app/facade`, `app/singleton` and `app/admin` updated, and their `.svg` files rendered.
 
 ### Done when
 - [x] Distribute → Undo puts the needs back exactly as they were. Redo gives the units out again.
@@ -383,6 +383,6 @@ PlantUML files live in **`output/`**: one per pattern folder (`output/<module>/<
 
 The Proxy diagram is `output/donation/proxy.puml`. The `.svg` files were not regenerated for it or for the diagrams the Proxy work changed (`output/donation/donation`, `model`, `mvc`, `output/overall/overall`, `output/app/facade`, `output/app/singleton`), so render them with PlantUML before submitting.
 
-The Command diagram is `output/beneficiary/command.puml`. Its `.svg` and the ones for the diagrams the Command work changed (`output/beneficiary/beneficiary`, `model`, `mvc`, `output/overall/overall`, `output/app/facade`, `output/app/singleton`, `output/app/admin`) also still need rendering.
+The Command diagram is `output/beneficiary/command.puml`. Its `.svg` and the ones for the diagrams the Command work changed (`output/beneficiary/beneficiary`, `model`, `mvc`, `output/overall/overall`, `output/app/facade`, `output/app/singleton`, `output/app/admin`) have been rendered.
 
 Original design notes: [`docs/superpowers/specs/2026-10-24-nonprofit-system-design.md`](docs/superpowers/specs/2026-10-24-nonprofit-system-design.md).
