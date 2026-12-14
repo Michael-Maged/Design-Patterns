@@ -11,6 +11,12 @@ import org.nonprofit.core.model.Person;
 import org.nonprofit.core.observer.SystemEvent;
 import org.nonprofit.core.observer.SystemEventType;
 import org.nonprofit.core.observer.SystemObserver;
+import org.nonprofit.beneficiary.command.AddNeedCommand;
+import org.nonprofit.beneficiary.command.CommandHistory;
+import org.nonprofit.beneficiary.command.DistributeCommand;
+import org.nonprofit.beneficiary.command.HistoryEntry;
+import org.nonprofit.beneficiary.command.RemoveBeneficiaryCommand;
+import org.nonprofit.beneficiary.command.UpdateNeedCommand;
 import org.nonprofit.beneficiary.strategy.AllocationMode;
 import org.nonprofit.beneficiary.strategy.AllocationStrategy;
 import org.nonprofit.beneficiary.model.Beneficiary;
@@ -111,6 +117,34 @@ public class BeneficiaryDemo {
             service.removeBeneficiary(amal.getId());
         } catch (IllegalStateException e) {
             System.out.println("  Rejected: " + e.getMessage());
+        }
+
+        heading("7. COMMAND - every change is an object the history can undo and redo");
+        CommandHistory history = new CommandHistory();
+        Need blankets = history.run(new AddNeedCommand(service, hassan.getId(), "blanket", 3, Urgency.LOW,
+                today.plusDays(8))).getNeed();
+        history.run(new UpdateNeedCommand(service, blankets.getId(), 5, Urgency.MEDIUM));
+        System.out.println("  " + blankets.summary());
+        String before = blankets.getReceived() + "/" + blankets.getQuantity();
+        DistributeCommand give = history.run(new DistributeCommand(service, "Winter Blankets", "blanket", 4,
+                today.plusDays(9)));
+        System.out.println("  Ran:    " + give.describe());
+        System.out.println("  Undone: " + history.undo().describe());
+        System.out.println("  " + blankets.getId() + " back to " + blankets.getReceived() + "/"
+                + blankets.getQuantity() + (before.equals(blankets.getReceived() + "/" + blankets.getQuantity())
+                ? " - exactly as before" : " - MISMATCH!"));
+        System.out.println("  Redone: " + history.redo().describe());
+        System.out.println("  Undone: " + history.undo().describe());
+        System.out.println("  Undone: " + history.undo().describe() + " -> " + blankets.summary());
+        try {
+            history.run(new RemoveBeneficiaryCommand(service, amal.getId()));
+        } catch (IllegalStateException e) {
+            System.out.println("  Rejected (not added to the history): " + e.getMessage());
+        }
+        System.out.println("  Next undo: " + history.nextUndo() + " | next redo: " + history.nextRedo());
+        System.out.println("  History, oldest first:");
+        for (HistoryEntry entry : history.history()) {
+            System.out.println("    " + entry.describe());
         }
     }
 
