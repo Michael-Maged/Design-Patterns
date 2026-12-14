@@ -30,7 +30,7 @@ package "org.nonprofit.donation.mvc  (MVC (screen))" as f_mvc #FFF8E1 {
 package "org.nonprofit.donation.model  (MVC Model (service and data))" as f_model #F3EEF8 {
   class Campaign
   class DonationForm
-  class DonationService <<Model>>
+  class DonationService <<Model>> <<RealSubject>>
   enum DonationType
   class Donor
 }
@@ -43,6 +43,12 @@ package "org.nonprofit.donation.factorymethod  (FACTORY METHOD)" as f_factorymet
   class InKindDonationCreator <<ConcreteCreator>>
   class OnlineDonation <<ConcreteProduct>>
   class OnlineDonationCreator <<ConcreteCreator>>
+}
+package "org.nonprofit.donation.proxy  (PROXY)" as f_proxy #FFEBEE {
+  interface DonationOperations <<Subject>>
+  class DonationServiceProxy <<Proxy>>
+  class AuditEntry
+  class AccessDeniedException
 }
 package "org.nonprofit.donation.templatemethod  (TEMPLATE METHOD)" as f_templatemethod #FDF3E7 {
   abstract class DonationDocument <<AbstractClass>>
@@ -66,7 +72,11 @@ InKindDonationCreator -up-|> DonationCreator
 OnlineDonation -up-|> Donation
 OnlineDonationCreator -up-|> DonationCreator
 TaxStatement -up-|> DonationDocument
-DonationController --> "1" DonationService
+DonationController --> "1" DonationOperations
+DonationService .up.|> DonationOperations
+DonationServiceProxy .up.|> DonationOperations
+DonationServiceProxy --> "1" DonationService
+DonationServiceProxy --> "*" AuditEntry
 DonationController --> "1" DonationView
 DonationReceipt --> "1" Donation
 DonationService --> "*" Donation

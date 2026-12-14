@@ -4,6 +4,9 @@ import java.time.LocalDate;
 
 import org.nonprofit.communication.model.CommunicationService;
 import org.nonprofit.core.model.ContactPreference;
+import org.nonprofit.core.security.Role;
+import org.nonprofit.core.security.Session;
+import org.nonprofit.core.security.UserService;
 import org.nonprofit.donation.model.Campaign;
 import org.nonprofit.donation.factorymethod.Donation;
 import org.nonprofit.donation.templatemethod.DonationDocument;
@@ -11,6 +14,9 @@ import org.nonprofit.donation.model.DonationForm;
 import org.nonprofit.donation.model.DonationService;
 import org.nonprofit.donation.model.DonationType;
 import org.nonprofit.donation.model.Donor;
+import org.nonprofit.donation.proxy.AuditEntry;
+import org.nonprofit.donation.proxy.DonationOperations;
+import org.nonprofit.donation.proxy.DonationServiceProxy;
 
 /**
  * A fixed walkthrough of the Donations module that shows each pattern.
@@ -103,6 +109,61 @@ public class DonationDemo {
             service.removeDonor(rania.getId());
         } catch (IllegalStateException e) {
             System.out.println("  Rejected: " + e.getMessage());
+        }
+
+        proxy(service, hany, today);
+    }
+
+    /**
+     * PROXY: the same service behind a DonationServiceProxy. Removing a donor
+     * and printing a tax statement need ADMIN or FINANCE; every call is logged.
+     * (The whole app gets its users from the App module; here we make our own.)
+     */
+    private static void proxy(DonationService service, Donor hany, LocalDate today) {
+        title("7. PROXY - only ADMIN or FINANCE may remove a donor or print a tax statement");
+        UserService users = new UserService();
+        users.addUser("admin", "Mariam Admin", "admin123", Role.ADMIN);
+        users.addUser("finance", "Youssef Finance", "finance123", Role.FINANCE);
+        users.addUser("volunteer", "Ali Volunteer", "volunteer123", Role.VOLUNTEER);
+
+        DonationServiceProxy proxy = new DonationServiceProxy(service);
+        DonationOperations donations = proxy; // what a screen holds: it can't tell it's a proxy
+
+        System.out.println("  Signed in as " + Session.login(users, "volunteer", "volunteer123"));
+        Donor salma = donations.addDonor("Salma Fouad", "salma@example.org", "+20120000004", ContactPreference.EMAIL);
+        System.out.println("  addDonor is allowed for everyone: added " + salma.summary());
+        tryRemove(donations, salma.getId());
+        try {
+            donations.makeTaxStatement(hany.getId(), 2026, today);
+            System.out.println("  Tax statement printed (this should not happen!)");
+        } catch (IllegalStateException e) {
+            System.out.println("  makeTaxStatement -> " + e.getMessage());
+        }
+
+        System.out.println("  Signed in as " + Session.login(users, "admin", "admin123"));
+        tryRemove(donations, salma.getId());
+
+        System.out.println("  Signed in as " + Session.login(users, "finance", "finance123"));
+        String statement = donations.makeTaxStatement(hany.getId(), 2026, today);
+        System.out.println("  makeTaxStatement -> printed, "
+                + statement.lines().filter(line -> line.startsWith("Total for")).findFirst().orElse(""));
+        Session.logout();
+
+        System.out.println();
+        System.out.println("  Audit log (oldest first):");
+        for (AuditEntry entry : proxy.getAuditLog()) {
+            System.out.println("    " + entry.describe());
+        }
+        System.out.println("  Denied only: " + proxy.getDeniedEntries().size() + " of "
+                + proxy.getAuditLog().size() + " call(s).");
+    }
+
+    private static void tryRemove(DonationOperations donations, String donorId) {
+        try {
+            donations.removeDonor(donorId);
+            System.out.println("  removeDonor(" + donorId + ") -> removed");
+        } catch (IllegalStateException e) {
+            System.out.println("  removeDonor(" + donorId + ") -> " + e.getMessage());
         }
     }
 

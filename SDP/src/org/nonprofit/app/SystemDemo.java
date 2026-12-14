@@ -29,6 +29,8 @@ import org.nonprofit.donation.model.DonationService;
 import org.nonprofit.donation.model.DonationType;
 import org.nonprofit.donation.mvc.DonationView;
 import org.nonprofit.donation.model.Donor;
+import org.nonprofit.donation.proxy.AuditEntry;
+import org.nonprofit.donation.proxy.DonationOperations;
 import org.nonprofit.event.observer.Attendee;
 import org.nonprofit.event.observer.Event;
 import org.nonprofit.event.mvc.EventController;
@@ -57,7 +59,8 @@ import org.nonprofit.app.mvc.MainMenuView;
  * Every step calls the module services from the {@link DataStore} and prints
  * evidence of each pattern: Singleton, Factory / Factory Method, Strategy,
  * Decorator, Observer, Template Method, Facade (with sign-in and the admin
- * checks) and, last, MVC (the main menu driven by scripted input). Dates are fixed, so the output is the same every run.
+ * checks), MVC (the main menu driven by scripted input) and, last, Proxy (the
+ * donation service's role check and audit log). Dates are fixed, so the output is the same every run.
  * The model classes print nothing: after each step the demo prints what
  * Communication sent and the attendees' new inbox notes ({@link #show()}).
  */
@@ -97,6 +100,7 @@ public final class SystemDemo {
         communication();
         facade();
         mvc();
+        proxy();
     }
 
     // ---- Singleton ----
@@ -400,7 +404,7 @@ public final class SystemDemo {
                 "0") + "\n";          // Exit
         System.out.println("  Scripted input: " + typed.replace("\n", " ").trim());
         Scanner in = new Scanner(typed);
-        DonationController donationScreen = new DonationController(donations, new DonationView(in), true,
+        DonationController donationScreen = new DonationController(facade.donations(), new DonationView(in), true,
                 communication::takeOutput);
         VolunteerController volunteerScreen = new VolunteerController(volunteers,
                 new VolunteerView(in, System.out), true, communication::takeOutput);
@@ -421,6 +425,60 @@ public final class SystemDemo {
                 + volunteers.listTasks().size() + " tasks, " + events.listEvents().size() + " events, "
                 + events.listAttendees().size() + " attendees, " + beneficiaries.listBeneficiaries().size()
                 + " beneficiaries, " + communication.getLog().size() + " messages sent.");
+    }
+
+    // ---- Proxy ----
+
+    /**
+     * The screens get the donation service from {@code facade.donations()}:
+     * a protection proxy with the same interface. A volunteer is refused,
+     * an admin and a finance user get through, and every call is audited.
+     * Runs last so the sections before it are not affected.
+     */
+    private void proxy() {
+        heading("PROXY - facade.donations() checks the role before removing a donor or printing a tax statement");
+        int before = facade.donationAuditLog().size(); // still signed in as admin from the FACADE section
+        DonationOperations proxied = facade.donations();
+        System.out.println("  facade.donations() is a " + proxied.getClass().getSimpleName()
+                + "; the screens only see DonationOperations.");
+
+        User volunteer = facade.login("volunteer", "volunteer123");
+        System.out.println("  Signed in as " + volunteer);
+        Donor salma = proxied.addDonor("Salma Fouad", "salma@example.org", "+20120000004", ContactPreference.EMAIL);
+        System.out.println("  addDonor is allowed for everyone: added " + salma.summary());
+        tryRemoveDonor(proxied, salma.getId());
+        try {
+            proxied.makeTaxStatement("DNR-1", 2026, TODAY);
+            System.out.println("  !! a volunteer printed a tax statement - MISMATCH!");
+        } catch (IllegalStateException e) {
+            System.out.println("  makeTaxStatement(DNR-1) -> " + e.getMessage());
+        }
+
+        System.out.println("  Signed in as " + facade.login("admin", "admin123"));
+        tryRemoveDonor(proxied, salma.getId());
+
+        System.out.println("  Signed in as " + facade.login("finance", "finance123"));
+        String statement = proxied.makeTaxStatement("DNR-1", 2026, TODAY);
+        System.out.println("  makeTaxStatement(DNR-1) -> printed, "
+                + statement.lines().filter(line -> line.startsWith("Total for")).findFirst().orElse(""));
+
+        facade.login("admin", "admin123"); // only an admin may read the audit log
+        List<AuditEntry> log = facade.donationAuditLog();
+        System.out.println("  Audit log of this section (facade.donationAuditLog(), oldest first):");
+        for (AuditEntry entry : log.subList(before, log.size())) {
+            System.out.println("    " + entry.describe());
+        }
+        System.out.println("  Denied attempts on file: " + facade.deniedDonationAttempts().size()
+                + "; donors left: " + donations.getDonors().size() + ".");
+    }
+
+    private static void tryRemoveDonor(DonationOperations proxied, String donorId) {
+        try {
+            proxied.removeDonor(donorId);
+            System.out.println("  removeDonor(" + donorId + ") -> removed");
+        } catch (IllegalStateException e) {
+            System.out.println("  removeDonor(" + donorId + ") -> " + e.getMessage());
+        }
     }
 
     // ---- Helpers ----

@@ -23,13 +23,13 @@ top to bottom direction
 
 package "org.nonprofit.donation.mvc" as here #FFF8E1 {
   class DonationController <<Controller>> {
-    -service: DonationService
+    -service: DonationOperations
     -view: DonationView
     -embedded: boolean
     -deliveries: Supplier<List<String>>
     --
-    +DonationController(service: DonationService, view: DonationView)
-    +DonationController(service: DonationService, view: DonationView, embedded: boolean, deliveries: Supplier<List<String>>)
+    +DonationController(service: DonationOperations, view: DonationView)
+    +DonationController(service: DonationOperations, view: DonationView, embedded: boolean, deliveries: Supplier<List<String>>)
     +run(): void
   }
   class DonationView <<View>> <<ConcreteObserver>> {
@@ -51,17 +51,18 @@ package "org.nonprofit.donation.mvc" as here #FFF8E1 {
 package "org.nonprofit.core.observer" as other0 #F5F5F5 {
   interface SystemObserver <<Observer>>
 }
-package "org.nonprofit.donation.model" as other1 #F5F5F5 {
-  class DonationService <<Model>>
+package "org.nonprofit.donation.proxy" as other1 #F5F5F5 {
+  interface DonationOperations <<Subject>>
 }
 
 DonationView .up.|> SystemObserver
-DonationController --> "1" DonationService : service
+DonationController --> "1" DonationOperations : service
 DonationController --> "1" DonationView : view
 
 note as N1
   DonationView (View) prints; DonationController (Controller)
-  reads choices and calls DonationService (Model).
+  reads choices and calls DonationOperations (Model: the
+  DonationServiceProxy in the app, which wraps DonationService).
   The view is also a SystemObserver: the controller
   subscribes it to DONATION_RECEIVED on the EventBus.
 end note

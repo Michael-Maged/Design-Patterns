@@ -47,7 +47,7 @@ package "org.nonprofit.donation.model" as here #F3EEF8 {
     +setMonthly(monthly: boolean): void
     +setCampaign(campaign: String): void
   }
-  class DonationService <<Model>> {
+  class DonationService <<Model>> <<RealSubject>> {
     -donors: Map<String, Donor>
     -donations: Map<String, Donation>
     -campaigns: Map<String, Campaign>
@@ -95,12 +95,16 @@ package "org.nonprofit.donation.model" as here #F3EEF8 {
 package "org.nonprofit.core.model" as other0 #F5F5F5 {
   abstract class Person
 }
+package "org.nonprofit.donation.proxy" as other2 #F5F5F5 {
+  interface DonationOperations <<Subject>>
+}
 package "org.nonprofit.donation.factorymethod" as other1 #F5F5F5 {
   abstract class Donation <<Product>>
   abstract class DonationCreator <<Creator>>
 }
 
 Donor -up-|> Person
+DonationService .up.|> DonationOperations
 DonationService --> "*" Campaign : campaigns
 DonationService --> "*" Donation : donations
 DonationService --> "*" DonationCreator : creators
@@ -112,5 +116,7 @@ note as N1
   asks the DonationCreator for the chosen DonationType
   to build each donation, issues receipts / tax statements
   and publishes DONATION_RECEIVED.
+  PROXY: it is the RealSubject of DonationOperations; the
+  screens reach it through DonationServiceProxy.
 end note
 @enduml

@@ -22,7 +22,7 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 | Client requirements | ✅ Done | `docs/SRS.docx` |
 | CRUD lookup tables | ✅ Done | Create / read / update / delete screens for donors, volunteers, tasks, events, beneficiaries and needs (console + GUI) |
 
-### Phase 2 (code implementation): mostly missing
+### Phase 2 (code implementation): in progress (3 of the 4 remaining patterns still missing: Command, Iterator, State)
 
 | Rubric item (1 mark each) | Status | Owner |
 |---|---|---|
@@ -32,10 +32,10 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 | Template Method Pattern | ✅ Done | Donation, Volunteer, Beneficiary (Students 1, 2, 4 defend it) |
 | Iterator Pattern | ❌ Missing | **Student 2**: Volunteer |
 | State Pattern | ❌ Missing | **Student 6**: Event |
-| Proxy Pattern | ❌ Missing | **Student 1**: Donation |
-| Admin Pages | ⚠️ Partial | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ✅ **Student 5**: Communication tab. ⏳ **Every other student** adds their module's admin tab. |
+| Proxy Pattern | ✅ Done | **Student 1**: Donation (`DonationServiceProxy`: role check + audit log) |
+| Admin Pages | ⚠️ Partial | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ✅ **Student 5**: Communication tab. ✅ **Student 1**: Donations tab. ⏳ **Every other student** adds their module's admin tab. |
 | Core module management | ✅ Done | **Student 3**: facade, wiring every module together |
-| All system working | ⚠️ Partial | **Everyone**. Student 3 runs the final end-to-end check. |
+| All system working | ⚠️ Partial | **Everyone**. Student 3 runs the final end-to-end check. ✅ **Student 1**: Proxy, Donations tab and `App --demo` section in. |
 
 > **The oral discussion is individual and covers every pattern in the table above.** Each student must be able to explain all of them in our code, not only their own. Use the "How to explain it" lines below to study.
 
@@ -55,7 +55,7 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 ### Order of work
 
 1. ✅ **Student 3 goes first.** Done: `User`, `Role`, `Session` (in `core.security`), the `AdminTab` interface and the admin window are in. Everyone else builds on these.
-2. **Students 1, 2, 4, 5 and 6** then build their pattern and their admin tab, in parallel. They don't depend on each other.
+2. **Students 1, 2, 4, 5 and 6** then build their pattern and their admin tab, in parallel. They don't depend on each other. ✅ Done: **Student 1** (Proxy + Donations tab, branch `student1-proxy`).
 3. **Student 3** puts every new feature behind `NonProfitFacade` and runs the final whole-system check.
 
 ---
@@ -84,10 +84,19 @@ Factory Method (`DonationCreator` + `Online/Check/InKindDonationCreator`), Templ
 ### Admin tab: "Donations"
 A read-only **audit log** view from the proxy (time, user, operation, allowed / denied), with a filter for denied attempts.
 
+### Phase 2 status: built (branch `student1-proxy`)
+- **Proxy** (`donation/proxy/`): `DonationOperations` (Subject, every method the screens call), `DonationServiceProxy` (Proxy), `AuditEntry` (time, user, role, operation with its key argument, allowed / denied) and `AccessDeniedException`. `DonationService` now `implements DonationOperations` (RealSubject); its logic did not change.
+- **Rules:** `removeDonor` and `makeTaxStatement` need `ADMIN` or `FINANCE` (`Session.hasRole`); anyone else gets `Access denied: ...` and the real service is not called. Every call, allowed or denied, goes in the audit log (`(nobody)` when nobody is signed in). `getAuditLog()` (newest last) and `getDeniedEntries()` are read-only.
+- **Error path:** `AccessDeniedException` extends `IllegalStateException`, so the console (`Error: Access denied: ...`) and the GUI (error dialog through `ScreenActions`) show it like any other broken rule; their catch blocks did not change.
+- **Wiring:** `DataStore` wraps its `DonationService` in the proxy (`getDonationOperations()`). `NonProfitFacade.donations()` returns the proxy as `DonationOperations`; `donationAuditLog()` / `deniedDonationAttempts()` (admin only) give the log. `DonationController` and `DonationGuiController` only know `DonationOperations`. `SampleData`, `recordDonation` and `dashboardSummary` still use the real service (`getDonationService()`), so sample data is never blocked.
+- **Admin tab:** `gui.donation.DonationAdminTab` (+ `DonationAdminPanel`): read-only audit log table (time, user, role, operation, result), newest first, with **Show denied only** and **Refresh**.
+- **Demo:** `DonationDemo` section 7 and `App --demo` section 16 (**PROXY**, last so the earlier sections are unchanged): volunteer is denied `removeDonor` and `makeTaxStatement`, admin removes the donor, finance prints the tax statement, then the audit log with both allowed and denied lines.
+- **Diagrams:** `output/donation/proxy.puml` added; `donation`, `model`, `mvc`, `overall/overall`, `app/facade` and `app/singleton` updated. The `.svg` files still need regenerating.
+
 ### Done when
-- [ ] A volunteer-role user who tries to delete a donor sees "Access denied". An admin can delete.
-- [ ] The audit log shows both attempts.
-- [ ] `output/donation/proxy.puml` diagram added.
+- [x] A volunteer-role user who tries to delete a donor sees "Access denied". An admin can delete.
+- [x] The audit log shows both attempts.
+- [x] `output/donation/proxy.puml` diagram added.
 
 **How to explain it:** *"The proxy has the same interface as the real service, so the client can't tell them apart. It controls access to the real object and adds the role check and logging without changing `DonationService`."*
 
@@ -149,7 +158,7 @@ Singleton (`DataStore`, `EventBus`), Observer (`EventBus`), MVC main menu + Java
 | `app.facade.DashboardSummary` | record | The dashboard numbers, plus `toText()` for the console. |
 | the five services, `UserService`, `Session` | **Subsystems** | Unchanged. They do not know the façade exists. |
 
-**Wiring:** `App`, `MainMenuController`, `MainWindow` and `SystemDemo` get everything from the façade. The module screens still use their own service for their detailed menus, but they get it from `facade.donations()`, `facade.volunteers()` and so on. **Student 1:** when the proxy is ready, make `facade.donations()` return the proxy. No screen has to change.
+**Wiring:** `App`, `MainMenuController`, `MainWindow` and `SystemDemo` get everything from the façade. The module screens still use their own service for their detailed menus, but they get it from `facade.donations()`, `facade.volunteers()` and so on. **Student 1:** ✅ `facade.donations()` now returns the donation proxy (as `DonationOperations`). No screen had to change.
 
 #### B. Admin pages ✅ (shell, login, users, dashboard)
 - **`core.security`**: `Role` (`ADMIN`, `FINANCE`, `STAFF`, `VOLUNTEER`), `User` (password stored as a SHA-256 hash), `UserService` (CRUD; refuses a taken username, a password under 6 characters, deleting yourself, and deleting or demoting the last admin), `Session` (`currentUser()`, `hasRole(...)`, `require(...)`). It is in `core`, not `app`, so modules such as Student 1's proxy may use it.
@@ -159,7 +168,7 @@ Singleton (`DataStore`, `EventBus`), Observer (`EventBus`), MVC main menu + Java
 
 **How to plug in your admin tab (Students 1, 2, 4, 5, 6):**
 1. In `gui/<module>/`, write a class that `implements org.nonprofit.gui.admin.AdminTab` (`title()`, `content()`, optional `refresh()`). Look at `gui/admin/DashboardTab.java` for a small example.
-2. Add one line inside the `ADMIN TABS` block in `gui/MainWindow.java`, e.g. `adminTabs.add(new DonationAdminTab(facade.donations(), dialogs));`
+2. Add one line inside the `ADMIN TABS` block in `gui/MainWindow.java`, e.g. `adminTabs.add(new DonationAdminTab(facade::donationAuditLog, facade::deniedDonationAttempts, dialogs));`
 
 #### C. Core module management ✅
 `DataStore` creates and wires every module service and the `UserService`. `NonProfitFacade` is the only place the UI gets them from. The dependency rule still holds: `app` → modules → `core`.
@@ -168,12 +177,13 @@ Singleton (`DataStore`, `EventBus`), Observer (`EventBus`), MVC main menu + Java
 - ✅ `SampleData` has one user per role.
 - ✅ `App --demo` has a **FACADE** section (sign-in, access denied, user CRUD, `staffEvent`, `registerAttendee`, dashboard) and the scripted main menu also opens Admin.
 - ✅ Diagrams: `output/app/facade.puml`, `output/app/admin.puml`, `output/core/security.puml`, and `output/overall/overall.puml` updated. The `.svg` files next to them still need regenerating with PlantUML.
-- ⏳ When the other patterns are merged: add a demo section each (Proxy denied, Iterator browse, State transitions, Command undo, Adapter send), plug in each admin tab, then do the final clean build + demo + GUI click-through.
+- ✅ Proxy denied: `App --demo` section 16 (**PROXY**), and the Donations admin tab is plugged in.
+- ⏳ When the other patterns are merged: add a demo section each (Iterator browse, State transitions, Command undo, Adapter send), plug in each admin tab, then do the final clean build + demo + GUI click-through.
 
 ### Done when
 - [x] Logging in as `STAFF` hides the admin window, and logging in as `ADMIN` shows it.
 - [x] The main menu and dashboard work through `NonProfitFacade` only.
-- [ ] `App --demo` shows all 13 patterns (waiting on the other five Phase 2 patterns).
+- [ ] `App --demo` shows all 13 patterns (9 have a section now, Proxy included; waiting on Adapter, Iterator, State and Command).
 - [x] Clean build + demo + GUI run without errors (as of this branch).
 
 **How to explain it:** *"The façade gives one simple interface to a complicated set of subsystems. The UI calls one method and the façade coordinates Donation, Volunteer, Event and Communication behind it."*
@@ -357,5 +367,7 @@ java --module-path lib\javafx-sdk-21\lib --add-modules javafx.controls --enable-
 ## 11. Diagrams
 
 PlantUML files live in **`output/`**: one per pattern folder (`output/<module>/<folder>.puml`), one per module (`output/<module>/<module>.puml`) and `output/overall/overall.puml` for the whole system. They are kept up to date by hand, so when your code changes, update your diagram too. View them with the VS Code *PlantUML* extension or check them with `plantuml -checkonly output/**/*.puml`.
+
+The Proxy diagram is `output/donation/proxy.puml`. The `.svg` files were not regenerated for it or for the diagrams the Proxy work changed (`output/donation/donation`, `model`, `mvc`, `output/overall/overall`, `output/app/facade`, `output/app/singleton`), so render them with PlantUML before submitting.
 
 Original design notes: [`docs/superpowers/specs/2026-10-24-nonprofit-system-design.md`](docs/superpowers/specs/2026-10-24-nonprofit-system-design.md).

@@ -1,0 +1,120 @@
+' Written by hand from the Java source on 2026-12-14.
+
+@startuml donation_proxy
+' Folder org.nonprofit.donation.proxy: the PROXY pattern (protection proxy).
+' Every class in the package with its members; classes from other packages by name only.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 60
+skinparam noteBackgroundColor #FFFDE7
+hide circle
+hide empty members
+title donation / proxy  (PROXY)
+top to bottom direction
+
+package "org.nonprofit.donation.mvc + org.nonprofit.gui.donation" as client #FFF8E1 {
+  class DonationController <<Client>>
+  class DonationGuiController <<Client>>
+}
+
+package "org.nonprofit.donation.proxy" as here #FFEBEE {
+  interface DonationOperations <<Subject>> {
+    +{abstract} addCreator(creator: DonationCreator): void
+    +{abstract} getCreator(type: DonationType): DonationCreator
+    +{abstract} addDonor(name: String, email: String, phone: String, preferredContact: ContactPreference): Donor
+    +{abstract} findDonor(donorId: String): Donor
+    +{abstract} getDonors(): List<Donor>
+    +{abstract} updateDonor(donorId: String, name: String, email: String, phone: String, preferredContact: ContactPreference): Donor
+    +{abstract} removeDonor(donorId: String): void
+    +{abstract} addCampaign(name: String, goal: double): Campaign
+    +{abstract} findCampaign(name: String): Campaign
+    +{abstract} getCampaigns(): List<Campaign>
+    +{abstract} donate(donorId: String, type: DonationType, date: LocalDate, form: DonationForm): Donation
+    +{abstract} donate(donorId: String, type: DonationType, date: LocalDate, form: DonationForm, today: LocalDate): Donation
+    +{abstract} donate(donorId: String, typeText: String, date: LocalDate, form: DonationForm): Donation
+    +{abstract} findDonation(donationId: String): Donation
+    +{abstract} getDonations(): List<Donation>
+    +{abstract} getTotalRaised(): double
+    +{abstract} getTotalFor(type: DonationType): double
+    +{abstract} getTopDonors(howMany: int): List<Donor>
+    +{abstract} summaryReport(): String
+    +{abstract} makeReceipt(donationId: String, issueDate: LocalDate): String
+    +{abstract} makeTaxStatement(donorId: String, year: int, issueDate: LocalDate): String
+  }
+  class DonationServiceProxy <<Proxy>> {
+    -{static} FINANCIAL_ROLES: Role[]
+    -realService: DonationService
+    -auditLog: List<AuditEntry>
+    --
+    +DonationServiceProxy(realService: DonationService)
+    +getAuditLog(): List<AuditEntry>
+    +getDeniedEntries(): List<AuditEntry>
+    +removeDonor(donorId: String): void
+    +makeTaxStatement(donorId: String, year: int, issueDate: LocalDate): String
+    .. every other DonationOperations method: log, then pass on ..
+    -checkFinancialRole(operation: String, what: String): void
+    -allow(operation: String): void
+    -record(operation: String, allowed: boolean): void
+  }
+  class AuditEntry {
+    +{static} NOBODY: String
+    -time: LocalDateTime
+    -username: String
+    -role: Role
+    -operation: String
+    -allowed: boolean
+    --
+    +AuditEntry(time: LocalDateTime, username: String, role: Role, operation: String, allowed: boolean)
+    +getTime(): LocalDateTime
+    +getUsername(): String
+    +getRole(): Role
+    +getOperation(): String
+    +isAllowed(): boolean
+    +getResult(): String
+    +getRoleText(): String
+    +getTimeText(): String
+    +describe(): String
+    +toString(): String
+  }
+  class AccessDeniedException {
+    +AccessDeniedException(message: String)
+  }
+}
+
+package "org.nonprofit.donation.model" as model #F3EEF8 {
+  class DonationService <<RealSubject>>
+}
+
+package "org.nonprofit.core.security" as security #F1F8E9 {
+  class Session
+  enum Role
+}
+
+package "java.lang" as jl #F5F5F5 {
+  class IllegalStateException
+}
+
+DonationController --> "1" DonationOperations : service
+DonationGuiController --> "1" DonationOperations : service
+DonationService .up.|> DonationOperations
+DonationServiceProxy .up.|> DonationOperations
+DonationServiceProxy --> "1" DonationService : realService
+DonationServiceProxy --> "*" AuditEntry : auditLog
+DonationServiceProxy ..> AccessDeniedException : throws
+DonationServiceProxy ..> Session : hasRole(ADMIN, FINANCE)
+AuditEntry --> Role : role
+AccessDeniedException -up-|> IllegalStateException
+
+note as N1
+  <b>PROXY</b> (protection proxy): DonationServiceProxy has the same
+  interface (DonationOperations, the Subject) as the real
+  DonationService (RealSubject), so the screens cannot tell them apart.
+  DataStore / NonProfitFacade.donations() hand the screens the proxy.
+  removeDonor and makeTaxStatement are passed on only when
+  Session.hasRole(ADMIN, FINANCE); otherwise AccessDeniedException
+  ("Access denied: ...") and the real service is never called.
+  Every call, allowed or denied, becomes an AuditEntry
+  (shown in the Donations admin tab). DonationService is unchanged.
+end note
+@enduml

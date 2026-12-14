@@ -10,7 +10,7 @@ import org.nonprofit.core.model.ContactPreference;
 import org.nonprofit.donation.model.Campaign;
 import org.nonprofit.donation.factorymethod.Donation;
 import org.nonprofit.donation.model.DonationForm;
-import org.nonprofit.donation.model.DonationService;
+import org.nonprofit.donation.proxy.DonationOperations;
 import org.nonprofit.donation.model.DonationType;
 import org.nonprofit.donation.model.Donor;
 import org.nonprofit.gui.common.Dialogs;
@@ -24,9 +24,13 @@ import org.nonprofit.gui.common.Ui;
 /**
  * MVC pattern (controller) of the Donations screen in the GUI: turns each
  * click on the {@link DonationPanel} into calls on the model
- * ({@link DonationService}, unchanged from the console version) and tells
+ * ({@link DonationOperations}, the same as the console version) and tells
  * the panel what to show. Rules broken in the model come back as
  * exceptions and are shown as error dialogs by {@link ScreenActions}.
+ *
+ * PROXY pattern (client): the window hands it the DonationServiceProxy, but
+ * it only sees DonationOperations. An "Access denied" (removing a donor or a
+ * tax statement without the ADMIN or FINANCE role) is an error dialog too.
  *
  * A new donation is built by the service's FACTORY METHOD (one creator per
  * type, picked in the first form); receipts and tax statements come from
@@ -36,7 +40,7 @@ public class DonationGuiController {
     private static final String NO_CAMPAIGN = "None";
     private static final int TOP_DONORS = 3;
 
-    private final DonationService service;
+    private final DonationOperations service;
     private final DonationPanel panel;
     private final Dialogs dialogs;
     private final ScreenActions actions;
@@ -45,7 +49,7 @@ public class DonationGuiController {
      * @param deliveries the messages Communication sent since the last call
      *                   ({@code CommunicationService::takeOutput}); this module does not import Communication
      */
-    public DonationGuiController(DonationService service, Dialogs dialogs, Feed feed,
+    public DonationGuiController(DonationOperations service, Dialogs dialogs, Feed feed,
                                  Supplier<List<String>> deliveries) {
         this.service = service;
         this.dialogs = dialogs;
