@@ -411,7 +411,7 @@ public final class SystemDemo {
         EventController eventScreen = new EventController(events, new EventView(in, System.out), true,
                 communication::takeOutput);
         BeneficiaryController beneficiaryScreen = new BeneficiaryController(beneficiaries,
-                new BeneficiaryView(in, System.out), true, communication::takeOutput);
+                facade.beneficiaryHistory(), new BeneficiaryView(in, System.out), true, communication::takeOutput);
         CommunicationController communicationScreen = new CommunicationController(communication,
                 new CommunicationView(in, System.out), true, store::membersOf, store::findPerson,
                 store::eventAudience);

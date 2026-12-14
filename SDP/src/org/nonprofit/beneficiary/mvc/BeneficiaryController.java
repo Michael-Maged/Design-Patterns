@@ -9,6 +9,17 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import org.nonprofit.core.model.ContactPreference;
+import org.nonprofit.beneficiary.command.AddNeedCommand;
+import org.nonprofit.beneficiary.command.BeneficiaryCommand;
+import org.nonprofit.beneficiary.command.CommandHistory;
+import org.nonprofit.beneficiary.command.DistributeCommand;
+import org.nonprofit.beneficiary.command.GiveDirectlyCommand;
+import org.nonprofit.beneficiary.command.HistoryEntry;
+import org.nonprofit.beneficiary.command.RegisterBeneficiaryCommand;
+import org.nonprofit.beneficiary.command.RemoveBeneficiaryCommand;
+import org.nonprofit.beneficiary.command.RemoveNeedCommand;
+import org.nonprofit.beneficiary.command.UpdateBeneficiaryCommand;
+import org.nonprofit.beneficiary.command.UpdateNeedCommand;
 import org.nonprofit.beneficiary.strategy.AllocationMode;
 import org.nonprofit.beneficiary.model.Beneficiary;
 import org.nonprofit.beneficiary.model.BeneficiaryService;
@@ -26,9 +37,16 @@ import org.nonprofit.beneficiary.model.Urgency;
  * After every action the view shows the messages the Communication module
  * sent (passed in as {@code deliveries}, so this module does not import
  * Communication). IDs can be typed in any case ("ben-1" finds BEN-1).
+ *
+ * COMMAND pattern (Client): every change to beneficiary data (register,
+ * update, remove, needs, distributions) is built as a command and handed
+ * to the {@link CommandHistory} (the Invoker) instead of calling the
+ * service directly, so it can be undone (15), redone (16) and shows up in
+ * the history (17).
  */
 public class BeneficiaryController {
     private final BeneficiaryService service;
+    private final CommandHistory history;
     private final BeneficiaryView view;
     /** True when opened from the main menu: option 0 goes "Back" instead of ending the program. */
     private final boolean embedded;
@@ -36,13 +54,15 @@ public class BeneficiaryController {
     private final Supplier<List<String>> deliveries;
 
     /**
+     * @param history    the Invoker every change goes through (shared with the GUI and the admin tab)
      * @param embedded   true when another menu opens this screen, so 0 means "Back"
      * @param deliveries where to take the messages sent since the last action
      *                   (e.g. {@code CommunicationService::takeOutput})
      */
-    public BeneficiaryController(BeneficiaryService service, BeneficiaryView view, boolean embedded,
-            Supplier<List<String>> deliveries) {
+    public BeneficiaryController(BeneficiaryService service, CommandHistory history, BeneficiaryView view,
+            boolean embedded, Supplier<List<String>> deliveries) {
         this.service = service;
+        this.history = history;
         this.view = view;
         this.embedded = embedded;
         this.deliveries = deliveries;
@@ -69,6 +89,9 @@ public class BeneficiaryController {
                     case 12: giveDirectly(); break;
                     case 13: view.showList(lines(service.listDistributions(), Distribution::summary), "No distributions yet."); break;
                     case 14: impactReport(); break;
+                    case 15: undo(); break;
+                    case 16: redo(); break;
+                    case 17: showHistory(); break;
                     case 0: running = false; break;
                     default: view.showError("Please choose a number from the menu.");
                 }
@@ -93,8 +116,8 @@ public class BeneficiaryController {
                 ContactPreference.SMS);
         String area = view.ask("Area");
         int household = parseInt(view.ask("Household size"), "Household size");
-        Beneficiary beneficiary = service.registerBeneficiary(
-                new Beneficiary(name, email, phone, contact, area, household));
+        Beneficiary beneficiary = history.run(new RegisterBeneficiaryCommand(service,
+                new Beneficiary(name, email, phone, contact, area, household))).getBeneficiary();
         view.showMessage("Registered " + beneficiary.summary());
     }
 
@@ -110,14 +133,15 @@ public class BeneficiaryController {
         String area = keep(view.ask("Area [" + b.getArea() + "]"), b.getArea());
         String householdText = view.ask("Household size [" + b.getHouseholdSize() + "]");
         int household = householdText.isEmpty() ? b.getHouseholdSize() : parseInt(householdText, "Household size");
-        Beneficiary updated = service.updateBeneficiary(b.getId(), name, email, phone, preference, area, household);
-        view.showMessage("Updated " + updated.summary());
+        history.run(new UpdateBeneficiaryCommand(service, b.getId(), name, email, phone, preference, area,
+                household));
+        view.showMessage("Updated " + b.summary());
     }
 
     private void removeBeneficiary() {
         String id = askId("Beneficiary id to remove");
-        service.removeBeneficiary(id);
-        view.showMessage("Removed " + id + " and their open needs.");
+        history.run(new RemoveBeneficiaryCommand(service, id));
+        view.showMessage("Removed " + id + " and their open needs (15 undoes it).");
     }
 
     // ---- Needs ----
@@ -127,7 +151,8 @@ public class BeneficiaryController {
         String category = view.ask("Category (e.g. food parcel)");
         int quantity = parseInt(view.ask("Quantity"), "Quantity");
         Urgency urgency = Urgency.fromString(view.ask("Urgency (low / medium / high)"));
-        Need need = service.addNeed(beneficiaryId, category, quantity, urgency, LocalDate.now());
+        Need need = history.run(new AddNeedCommand(service, beneficiaryId, category, quantity, urgency,
+                LocalDate.now())).getNeed();
         view.showMessage("Added " + need.summary());
     }
 
@@ -137,12 +162,13 @@ public class BeneficiaryController {
         int quantity = quantityText.isEmpty() ? need.getQuantity() : parseInt(quantityText, "Quantity");
         String urgencyText = view.ask("Urgency (low / medium / high) [" + need.getUrgency() + "]");
         Urgency urgency = urgencyText.isEmpty() ? need.getUrgency() : Urgency.fromString(urgencyText);
-        view.showMessage("Updated " + service.updateNeed(need.getId(), quantity, urgency).summary());
+        history.run(new UpdateNeedCommand(service, need.getId(), quantity, urgency));
+        view.showMessage("Updated " + need.summary());
     }
 
     private void removeNeed() {
         String id = askId("Need id to remove");
-        service.removeNeed(id);
+        history.run(new RemoveNeedCommand(service, id));
         view.showMessage("Removed " + id + ".");
     }
 
@@ -178,11 +204,13 @@ public class BeneficiaryController {
         String program = view.ask("Program name");
         String category = view.ask("Category");
         int units = parseInt(view.ask("Units in stock"), "Units");
-        List<Distribution> made = service.distribute(program, category, units, LocalDate.now());
-        if (made.isEmpty()) {
+        // Nothing to hand out is not a change, so it is not put in the history.
+        if (service.preview(category, units).isEmpty()) {
             view.showMessage("Nobody has an open need for " + category + "; nothing was handed out.");
             return;
         }
+        List<Distribution> made = history.run(new DistributeCommand(service, program, category, units,
+                LocalDate.now())).getDistributions();
         view.showList(lines(made, Distribution::summary), "");
         view.showMessage(made.size() + " distribution(s) recorded.");
     }
@@ -192,7 +220,8 @@ public class BeneficiaryController {
         String needId = askId("Need id (e.g. NED-4)");
         int units = parseInt(view.ask("Units to give"), "Units");
         String program = view.ask("Program name");
-        Distribution d = service.giveDirectly(needId, units, program, LocalDate.now());
+        Distribution d = history.run(new GiveDirectlyCommand(service, needId, units, program, LocalDate.now()))
+                .getDistribution();
         view.showMessage("Recorded " + d.summary());
     }
 
@@ -205,6 +234,28 @@ public class BeneficiaryController {
         } else {
             view.showText(service.programImpactReport(target, LocalDate.now()));
         }
+    }
+
+    // ---- Undo, redo and history (COMMAND) ----
+
+    private void undo() {
+        BeneficiaryCommand command = history.undo();
+        view.showMessage("Undone: " + command.describe());
+    }
+
+    private void redo() {
+        BeneficiaryCommand command = history.redo();
+        view.showMessage("Redone: " + command.describe());
+    }
+
+    private void showHistory() {
+        view.showList(lines(history.history(), HistoryEntry::toString), "Nothing has been changed yet.");
+        view.showMessage("Next undo: " + orNothing(history.nextUndo()) + " | next redo: "
+                + orNothing(history.nextRedo()));
+    }
+
+    private static String orNothing(String description) {
+        return description == null ? "nothing" : description;
     }
 
     // ---- Looking records up by id ----

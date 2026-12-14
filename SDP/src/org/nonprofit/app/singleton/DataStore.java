@@ -2,6 +2,7 @@ package org.nonprofit.app.singleton;
 
 import java.util.List;
 
+import org.nonprofit.beneficiary.command.CommandHistory;
 import org.nonprofit.beneficiary.model.BeneficiaryService;
 import org.nonprofit.communication.model.CommunicationService;
 import org.nonprofit.core.model.Audience;
@@ -47,6 +48,8 @@ public final class DataStore {
     private final VolunteerService volunteerService = new VolunteerService();
     private final EventService eventService = new EventService();
     private final BeneficiaryService beneficiaryService = new BeneficiaryService();
+    /** COMMAND: the one Invoker for beneficiary changes, shared by the console, the GUI and the admin tab. */
+    private final CommandHistory beneficiaryHistory = new CommandHistory();
     private final CommunicationService communicationService = new CommunicationService(ORGANISATION);
     private final UserService userService = new UserService();
 
@@ -81,6 +84,8 @@ public final class DataStore {
     public VolunteerService getVolunteerService() { return volunteerService; }
     public EventService getEventService() { return eventService; }
     public BeneficiaryService getBeneficiaryService() { return beneficiaryService; }
+    /** The undo / redo history of the Beneficiaries screens (COMMAND pattern). */
+    public CommandHistory getBeneficiaryHistory() { return beneficiaryHistory; }
     public CommunicationService getCommunicationService() { return communicationService; }
     /** The people who can sign in (admin pages and login). */
     public UserService getUserService() { return userService; }
