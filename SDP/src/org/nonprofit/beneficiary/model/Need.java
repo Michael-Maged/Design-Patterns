@@ -70,6 +70,15 @@ public class Need {
         received += units;
     }
 
+    /** Takes back units recorded by {@link #receive}, when a distribution is undone. */
+    void giveBack(int units) {
+        if (units <= 0 || units > received) {
+            throw new IllegalStateException(id + " has only received " + received + " " + category
+                    + ", so " + units + " cannot be taken back");
+        }
+        received -= units;
+    }
+
     public int remaining() {
         return quantity - received;
     }
