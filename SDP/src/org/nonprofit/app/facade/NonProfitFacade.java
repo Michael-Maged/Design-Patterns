@@ -65,6 +65,11 @@ import org.nonprofit.volunteer.model.VolunteerService;
  * (the Invoker): the Beneficiaries screens run every change through it, so
  * it can be undone and redone, and the admin tab reads its log
  * ({@link #beneficiaryHistoryLog()}).
+ *
+ * The Events admin tab reads every event with its STATE ({@link #eventsForAdmin()})
+ * and forces a change with {@link #openEvent}, {@link #startEvent},
+ * {@link #finishEvent} or {@link #cancelEvent}; the event's current state
+ * refuses a change it does not allow.
  */
 public class NonProfitFacade {
     private final DataStore store;
@@ -139,6 +144,36 @@ public class NonProfitFacade {
     public List<HistoryEntry> beneficiaryHistoryLog() {
         Session.require(Role.ADMIN);
         return store.getBeneficiaryHistory().history();
+    }
+
+    /** Every event with its current STATE, for the Events admin tab. For the admin pages only. */
+    public List<Event> eventsForAdmin() {
+        Session.require(Role.ADMIN);
+        return store.getEventService().listEvents();
+    }
+
+    /** Forces an event to Open (from Draft). The event's state refuses a change it does not allow. Admin only. */
+    public void openEvent(String eventId) {
+        Session.require(Role.ADMIN);
+        store.getEventService().openEvent(eventId);
+    }
+
+    /** Forces an event to Ongoing (from Open or Full). Admin only. */
+    public void startEvent(String eventId) {
+        Session.require(Role.ADMIN);
+        store.getEventService().startEvent(eventId);
+    }
+
+    /** Forces an event to Completed (from Ongoing). Admin only. */
+    public void finishEvent(String eventId) {
+        Session.require(Role.ADMIN);
+        store.getEventService().finishEvent(eventId);
+    }
+
+    /** Cancels an event and tells the people registered or waiting (from Draft, Open or Full). Admin only. */
+    public void cancelEvent(String eventId) {
+        Session.require(Role.ADMIN);
+        store.getEventService().cancelEvent(eventId);
     }
 
     // ===================== Everyday jobs (one module each) =====================
