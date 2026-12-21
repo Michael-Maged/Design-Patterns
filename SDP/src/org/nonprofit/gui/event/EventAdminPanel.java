@@ -37,7 +37,7 @@ public class EventAdminPanel {
         events.getColumns().add(Ui.column("ID", 60, Event::getId));
         events.getColumns().add(Ui.column("Type", 90, Event::getType));
         events.getColumns().add(Ui.column("Name", 220, Event::getName));
-        events.getColumns().add(Ui.column("Date and time", 130, e -> e.getDateTime().format(DATE_TIME)));
+        events.getColumns().add(Ui.column("Date and time", 140, e -> e.getDateTime().format(DATE_TIME)));
         events.getColumns().add(Ui.column("Registered", 80, e -> e.getAttendees().size() + "/" + e.getCapacity()));
         events.getColumns().add(Ui.column("Waitlist", 70, e -> e.getWaitlist().size()));
         events.getColumns().add(Ui.column("State", 100, e -> e.getState().name()));

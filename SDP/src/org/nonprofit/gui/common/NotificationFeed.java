@@ -23,7 +23,7 @@ public final class NotificationFeed implements Feed {
         view.setFocusTraversable(false);
         // Fixed rows, and a height of whole rows, so the newest line is never cut off.
         view.setFixedCellSize(22);
-        view.setPrefHeight(6 * 22 + 2);
+        view.setPrefHeight(4 * 22 + 2);
     }
 
     @Override

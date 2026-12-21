@@ -104,7 +104,7 @@ public class EventPanel extends BorderPane {
         events.getColumns().add(Ui.column("Type", 80, Event::getType));
         events.getColumns().add(Ui.column("Name", 160, Event::getName));
         events.getColumns().add(Ui.column("Status", 75, e -> e.getState().name()));
-        events.getColumns().add(Ui.column("Date and time", 115, e -> e.getDateTime().format(DATE_TIME)));
+        events.getColumns().add(Ui.column("Date and time", 140, e -> e.getDateTime().format(DATE_TIME)));
         events.getColumns().add(Ui.column("Location", 120, Event::getLocation));
         events.getColumns().add(Ui.column("Registered", 75, e -> e.getAttendees().size() + "/" + e.getCapacity()));
         events.getColumns().add(Ui.column("Waitlist", 60, e -> e.getWaitlist().size()));

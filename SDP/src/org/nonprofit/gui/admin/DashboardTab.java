@@ -1,5 +1,6 @@
 package org.nonprofit.gui.admin;
 
+import java.util.List;
 import java.util.Locale;
 
 import org.nonprofit.app.facade.DashboardSummary;
@@ -8,6 +9,7 @@ import org.nonprofit.app.facade.NonProfitFacade;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
@@ -38,7 +40,7 @@ public class DashboardTab implements AdminTab {
     @Override
     public void refresh() {
         DashboardSummary s = facade.dashboardSummary();
-        cards.getChildren().setAll(
+        List<Node> all = List.of(
                 card(String.format(Locale.ROOT, "$%,.0f", s.totalRaised()), "raised from " + s.donations()
                         + " donation(s)"),
                 card(String.valueOf(s.donors()), "donors"),
@@ -49,6 +51,11 @@ public class DashboardTab implements AdminTab {
                 card(String.valueOf(s.openNeeds()), "open needs"),
                 card(String.valueOf(s.messagesSent()), "messages sent"),
                 card(String.valueOf(s.users()), "system users"));
+        // A small coloured bar on each card, cycling through four accents.
+        for (int i = 0; i < all.size(); i++) {
+            all.get(i).getStyleClass().add("accent-" + (i % 4));
+        }
+        cards.getChildren().setAll(all);
     }
 
     private static Node card(String value, String label) {
@@ -56,7 +63,9 @@ public class DashboardTab implements AdminTab {
         number.getStyleClass().add("stat-value");
         Label text = new Label(label);
         text.getStyleClass().add("stat-label");
-        VBox box = new VBox(number, text);
+        Region dot = new Region();
+        dot.getStyleClass().add("stat-dot");
+        VBox box = new VBox(dot, number, text);
         box.getStyleClass().add("stat-card");
         return box;
     }

@@ -49,6 +49,15 @@ public final class Ui {
         Button button = new Button(text);
         button.setId(id);
         button.setMnemonicParsing(false);
+        // Look by kind of action: main "make something" actions stand out, destructive ones are red.
+        if (text.startsWith("Create") || text.startsWith("Add ") || text.startsWith("Register")
+                || text.startsWith("Make a ") || text.startsWith("Log ") || text.startsWith("Give ")
+                || text.startsWith("Distribute")) {
+            button.getStyleClass().add("primary");
+        } else if (text.startsWith("Delete") || text.startsWith("Remove") || text.startsWith("Cancel")
+                || text.equals("Unassign")) {
+            button.getStyleClass().add("danger");
+        }
         return button;
     }
 
@@ -126,7 +135,8 @@ public final class Ui {
     public static <T> TableColumn<T, String> column(String title, double prefWidth, Function<T, ?> value) {
         TableColumn<T, String> column = new TableColumn<>(title);
         column.setPrefWidth(prefWidth);
-        column.setMinWidth(Math.min(prefWidth, 50));
+        // Short columns (ids, dates, numbers) keep their width; only long text columns may shrink.
+        column.setMinWidth(Math.min(prefWidth * 0.8, 120));
         column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(display(value.apply(cell.getValue()))));
         return column;
     }

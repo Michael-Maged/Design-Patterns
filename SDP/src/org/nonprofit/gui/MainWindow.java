@@ -26,15 +26,19 @@ import org.nonprofit.gui.event.EventGuiController;
 import org.nonprofit.gui.volunteer.VolunteerAdminTab;
 import org.nonprofit.gui.volunteer.VolunteerGuiController;
 
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -49,6 +53,8 @@ import javafx.scene.layout.VBox;
  */
 public class MainWindow {
     private final BorderPane root = new BorderPane();
+    /** The area right of the sidebar: the open screen with the notifications under it. */
+    private final BorderPane main = new BorderPane();
     private final VBox sidebar = new VBox();
     private final ToggleGroup sidebarGroup = new ToggleGroup();
     private final NotificationFeed feed = new NotificationFeed();
@@ -103,44 +109,82 @@ public class MainWindow {
 
         addSignedIn(facade.currentUser(), onSignOut);
 
-        VBox feedBox = new VBox(new Label("Notifications (e-mails, SMS, posts, attendee notes)"), feed.getView());
-        feedBox.getChildren().get(0).getStyleClass().add("feed-title");
+        // Collapsible, so the notifications can be tucked away to give the screen more room.
+        TitledPane feedBox = new TitledPane("Notifications (e-mails, SMS, posts, attendee notes)", feed.getView());
+        feedBox.setId("notification-pane");
+        feedBox.setExpanded(true);
         feedBox.getStyleClass().add("feed-box");
 
         root.setLeft(sidebar);
-        root.setBottom(feedBox);
+        main.setBottom(feedBox);
+        root.setCenter(main);
         select(screens.keySet().iterator().next());
     }
 
     private void buildSidebar(String organisation) {
+        Label letter = new Label(organisation.isBlank() ? "N" : organisation.substring(0, 1).toUpperCase(Locale.ROOT));
+        letter.getStyleClass().add("brand-badge-text");
+        StackPane badge = new StackPane(letter);
+        badge.getStyleClass().add("brand-badge");
         Label name = new Label(organisation);
         name.getStyleClass().add("app-name");
         Label tagline = new Label("Non-profit management");
         tagline.getStyleClass().add("app-tagline");
-        sidebar.getChildren().addAll(name, tagline);
+        VBox titles = new VBox(1, name, tagline);
+        HBox brand = new HBox(badge, titles);
+        brand.getStyleClass().add("brand-row");
+        Label heading = new Label("MENU");
+        heading.getStyleClass().add("nav-heading");
+        sidebar.getChildren().addAll(brand, heading);
         sidebar.getStyleClass().add("sidebar");
-        sidebar.setPrefWidth(190);
-        sidebar.setMinWidth(190);
+        sidebar.setPrefWidth(214);
+        sidebar.setMinWidth(214);
     }
 
     /** Who is signed in and a "Sign out" button, at the bottom of the sidebar. */
     private void addSignedIn(User user, Runnable onSignOut) {
         Region push = new Region();
         VBox.setVgrow(push, Priority.ALWAYS);
-        Label who = new Label(user == null ? "" : "Signed in as\n" + user.getFullName() + " (" + user.getRole() + ")");
+        String fullName = user == null ? "" : user.getFullName();
+        Label initial = new Label(fullName.isBlank() ? "?" : fullName.substring(0, 1).toUpperCase(Locale.ROOT));
+        initial.getStyleClass().add("avatar-text");
+        StackPane avatar = new StackPane(initial);
+        avatar.getStyleClass().add("avatar");
+        Label who = new Label(fullName);
         who.setId("signed-in-user");
         who.getStyleClass().add("signed-in");
+        Label role = new Label(user == null ? "" : String.valueOf(user.getRole()));
+        role.getStyleClass().add("signed-in-role");
+        HBox chip = new HBox(avatar, new VBox(1, who, role));
+        chip.getStyleClass().add("user-chip");
         Button signOut = new Button("Sign out");
         signOut.setId("sign-out");
         signOut.getStyleClass().add("sign-out");
         signOut.setMaxWidth(Double.MAX_VALUE);
         signOut.setOnAction(e -> onSignOut.run());
-        sidebar.getChildren().addAll(push, who, signOut);
+        VBox.setMargin(signOut, new Insets(6, 0, 0, 0));
+        sidebar.getChildren().addAll(push, chip, signOut);
+    }
+
+    /** A small symbol in front of each sidebar entry. */
+    private static String iconFor(String name) {
+        return switch (name) {
+            case "Donations" -> "\u2665";
+            case "Volunteers" -> "\u263A";
+            case "Events" -> "\u25A6";
+            case "Beneficiaries" -> "\u2726";
+            case "Communication" -> "\u2709";
+            case "Admin" -> "\u2699";
+            default -> "\u2022";
+        };
     }
 
     /** @param refresh run every time the screen is opened, so it shows changes made on other screens */
     private void addModule(String name, Node screen, Runnable refresh) {
         ToggleButton button = new ToggleButton(name);
+        Label icon = new Label(iconFor(name));
+        icon.getStyleClass().add("nav-icon");
+        button.setGraphic(icon);
         button.setId("nav-" + name.toLowerCase(Locale.ROOT));
         button.setToggleGroup(sidebarGroup);
         button.setMaxWidth(Double.MAX_VALUE);
@@ -160,7 +204,7 @@ public class MainWindow {
         // A toggle button can be clicked off; keep the open screen's button pressed.
         buttons.get(name).setSelected(true);
         onShow.get(name).run();
-        root.setCenter(screen);
+        main.setCenter(screen);
         feed.postAll(deliveries.get());
     }
 
