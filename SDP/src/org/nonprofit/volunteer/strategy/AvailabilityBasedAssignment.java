@@ -1,6 +1,6 @@
 package org.nonprofit.volunteer.strategy;
 
-import java.util.List;
+import org.nonprofit.volunteer.iterator.VolunteerIterator;
 import org.nonprofit.volunteer.model.Task;
 import org.nonprofit.volunteer.model.Volunteer;
 
@@ -12,9 +12,10 @@ import org.nonprofit.volunteer.model.Volunteer;
 public class AvailabilityBasedAssignment implements AssignmentStrategy {
 
     @Override
-    public Volunteer pick(Task task, List<Volunteer> candidates) {
+    public Volunteer pick(Task task, VolunteerIterator candidates) {
         Volunteer best = null;
-        for (Volunteer v : candidates) {
+        while (candidates.hasNext()) {
+            Volunteer v = candidates.next();
             if (!v.isAvailableOn(task.getDay())) {
                 continue;
             }

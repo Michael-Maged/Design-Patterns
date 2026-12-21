@@ -47,6 +47,15 @@ package "org.nonprofit.event.observer  (OBSERVER)" as f_observer #EEF7EE {
   class EventBusNotifier <<ConcreteObserver>>
   enum EventChange
 }
+package "org.nonprofit.event.state  (STATE)" as f_state #E0F2F1 {
+  interface EventState <<State>>
+  class DraftState <<ConcreteState>>
+  class OpenState <<ConcreteState>>
+  class FullState <<ConcreteState>>
+  class OngoingState <<ConcreteState>>
+  class CompletedState <<ConcreteState>>
+  class CancelledState <<ConcreteState>>
+}
 package "org.nonprofit.event.decorator  (DECORATOR)" as f_decorator #FCE4EC {
   interface Ticket <<Component>>
   abstract class TicketDecorator <<Decorator>>
@@ -75,6 +84,13 @@ TicketDecorator .up.|> Ticket
 VipTicket -up-|> TicketDecorator
 Workshop -up-|> Event
 BasicTicket --> "1" Event
+CancelledState .up.|> EventState
+CompletedState .up.|> EventState
+DraftState .up.|> EventState
+FullState .up.|> EventState
+OngoingState .up.|> EventState
+OpenState .up.|> EventState
+Event --> "1" EventState : state
 Event --> "*" EventObserver
 Event --> "*" Ticket
 EventController --> "1" EventService

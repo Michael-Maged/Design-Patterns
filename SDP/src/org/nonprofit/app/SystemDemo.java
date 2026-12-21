@@ -42,6 +42,8 @@ import org.nonprofit.event.model.EventService;
 import org.nonprofit.event.mvc.EventView;
 import org.nonprofit.event.model.RegistrationResult;
 import org.nonprofit.event.decorator.TicketAddOn;
+import org.nonprofit.volunteer.iterator.VolunteerAggregate;
+import org.nonprofit.volunteer.iterator.VolunteerIterator;
 import org.nonprofit.volunteer.strategy.AssignmentMode;
 import org.nonprofit.volunteer.model.Task;
 import org.nonprofit.volunteer.model.Volunteer;
@@ -107,6 +109,8 @@ public final class SystemDemo {
         mvc();
         proxy();
         command();
+        state();
+        iterator();
     }
 
     // ---- Singleton ----
@@ -546,6 +550,63 @@ public final class SystemDemo {
         return sb.toString();
     }
 
+    // ---- State ----
+
+    /** Runs last, so the counts printed by the earlier sections are not affected by its extra event. */
+    private void state() {
+        heading("STATE - an event allows different things in each status (Draft, Open, Full, Ongoing, Completed)");
+        Event day = events.createDraft("workshop", "Spring Open Day", NOW.plusDays(2), "Room 7", 2);
+        Attendee nour = addAttendee("Nour Fathy", "nour@example.org", "+20100000005", ContactPreference.EMAIL);
+        Attendee hany = addAttendee("Hany Said", "hany@example.org", "+20100000006", ContactPreference.SMS);
+        Attendee extra = addAttendee("Dalia Nabil", "dalia@example.org", "+20100000007", ContactPreference.EMAIL);
+        System.out.println("  Created as a draft: " + stateLine(day));
+        tryState("a draft refuses registration", () -> events.register(day.getId(), nour, NOW));
+        events.openEvent(day.getId());
+        System.out.println("  openEvent()   -> " + stateLine(day));
+        register(day, nour);
+        register(day, hany);
+        System.out.println("  Both seats taken -> " + stateLine(day));
+        register(day, extra);
+        events.cancelRegistration(day.getId(), extra);
+        events.cancelRegistration(day.getId(), hany);
+        show();
+        System.out.println("  Hany cancels -> " + stateLine(day));
+        register(day, hany);
+        events.startEvent(day.getId());
+        System.out.println("  startEvent()  -> " + stateLine(day));
+        tryState("an ongoing event refuses registration", () -> events.register(day.getId(), extra, NOW));
+        tryState("an ongoing event refuses reminders", () -> events.sendReminder(day.getId()));
+        events.checkIn(day.getId(), nour);
+        System.out.println("  Check-in works while ongoing: " + day.getCheckedIn().size() + " checked in");
+        events.finishEvent(day.getId());
+        System.out.println("  finishEvent() -> " + stateLine(day));
+        tryState("a completed event cannot be cancelled", () -> events.cancelEvent(day.getId()));
+        tryState("a completed event cannot be edited", () -> events.renameEvent(day.getId(), "Renamed"));
+        System.out.println("  Statuses of all events: " + statuses());
+    }
+
+    private static String stateLine(Event event) {
+        return event.getName() + " is " + event.getState().name().toUpperCase() + " ("
+                + event.getAttendees().size() + "/" + event.getCapacity() + " registered)";
+    }
+
+    private String statuses() {
+        StringBuilder sb = new StringBuilder();
+        for (Event event : events.listEvents()) {
+            sb.append(sb.length() == 0 ? "" : ", ").append(event.getId()).append(' ').append(event.getState().name());
+        }
+        return sb.toString();
+    }
+
+    private void tryState(String what, Runnable action) {
+        try {
+            action.run();
+            System.out.println("  Allowed (" + what + "?)");
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            System.out.println("  Refused (" + what + "): " + e.getMessage());
+        }
+    }
+
     // ---- Helpers ----
 
     private Task addTask(String name, String skill, DayOfWeek day, String category, String eventName) {
@@ -603,6 +664,27 @@ public final class SystemDemo {
             sb.append(share.getKey().getBeneficiary().getName()).append(' ').append(share.getValue());
         }
         return sb.toString();
+    }
+
+    // ---- Iterator ----
+
+    /** Runs last and only reads, so the counts printed by the earlier sections are not affected. */
+    private void iterator() {
+        heading("ITERATOR - one volunteer collection, walked in different ways");
+        VolunteerAggregate all = facade.volunteers().getVolunteers();
+        walk("Everyone", all.createIterator());
+        walk("Available on Monday", all.createAvailableOnIterator(DayOfWeek.MONDAY));
+        walk("With First Aid", all.createSkillIterator("First Aid"));
+        walk("Most hours first", all.createTopHoursIterator());
+    }
+
+    /** The client: the same loop works for every iterator. */
+    private static void walk(String label, VolunteerIterator iterator) {
+        StringBuilder names = new StringBuilder();
+        while (iterator.hasNext()) {
+            names.append(names.length() == 0 ? "" : ", ").append(iterator.next().getName());
+        }
+        System.out.printf("  %-22s -> %s%n", label, names.length() == 0 ? "(nobody)" : names);
     }
 
     private static String nameOf(Volunteer volunteer) {

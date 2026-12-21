@@ -30,6 +30,8 @@ package "org.nonprofit.event.model" as here #F3EEF8 {
     --
     +createEvent(type: EventType, name: String, dateTime: LocalDateTime, location: String, capacity: int): Event
     +createEvent(typeInput: String, name: String, dateTime: LocalDateTime, location: String, capacity: int): Event
+    +createDraft(type: EventType, name: String, dateTime: LocalDateTime, location: String, capacity: int): Event
+    +createDraft(typeInput: String, name: String, dateTime: LocalDateTime, location: String, capacity: int): Event
     +findEvent(eventId: String): Optional<Event>
     +listEvents(): List<Event>
     +deleteEvent(eventId: String): void
@@ -53,6 +55,9 @@ package "org.nonprofit.event.model" as here #F3EEF8 {
     +renameEvent(eventId: String, newName: String): void
     +setBaseTicketPrice(eventId: String, price: double): void
     +setCapacity(eventId: String, capacity: int): void
+    +openEvent(eventId: String): void
+    +startEvent(eventId: String): void
+    +finishEvent(eventId: String): void
     +setFundraiserGoal(eventId: String, goal: double): void
     +recordPledge(eventId: String, amount: double): void
     +setWorkshopDetails(eventId: String, topic: String, instructor: String): void
@@ -63,9 +68,9 @@ package "org.nonprofit.event.model" as here #F3EEF8 {
     +ticket: Ticket
     +waitlistPosition: int
     --
-    ~{static} registered(ticket: Ticket): RegistrationResult
-    ~{static} waitlisted(position: int): RegistrationResult
-    ~{static} of(status: Status): RegistrationResult
+    +{static} registered(ticket: Ticket): RegistrationResult
+    +{static} waitlisted(position: int): RegistrationResult
+    +{static} of(status: Status): RegistrationResult
   }
   enum "RegistrationResult.Status" as RegistrationResult_Status {
     REGISTERED

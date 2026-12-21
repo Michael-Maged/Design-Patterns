@@ -8,6 +8,7 @@ import org.nonprofit.core.model.ContactPreference;
 import org.nonprofit.core.observer.EventBus;
 import org.nonprofit.core.observer.SystemEventType;
 import org.nonprofit.event.observer.Attendee;
+import org.nonprofit.event.observer.Event;
 import org.nonprofit.event.decorator.BasicTicket;
 import org.nonprofit.event.model.EventService;
 import org.nonprofit.event.simplefactory.EventType;
@@ -106,6 +107,36 @@ public class EventDemo {
         heading("8. SINGLETON - one EventBus for the whole system");
         System.out.println("  Same instance? " + (EventBus.getInstance() == bus));
 
+        heading("9. STATE - Draft, Open, Full, Ongoing, Completed (and what each one refuses)");
+        Workshop openDay = (Workshop) service.createDraft(EventType.WORKSHOP,
+                "Spring Open Day", now.plusDays(2), "Room 7", 2);
+        Attendee nour = new Attendee("Nour Fathy", "nour@example.org", "+20100000005", ContactPreference.EMAIL);
+        Attendee hany = new Attendee("Hany Said", "hany@example.org", "+20100000006", ContactPreference.SMS);
+        System.out.println("  Created as a draft: " + stateLine(openDay));
+        attempt("a draft refuses registration", () -> service.register(openDay.getId(), nour));
+        service.openEvent(openDay.getId());
+        System.out.println("  open()   -> " + stateLine(openDay));
+        service.register(openDay.getId(), nour);
+        service.register(openDay.getId(), hany);
+        System.out.println("  Both seats taken -> " + stateLine(openDay));
+        System.out.println("  Another person now goes on the waitlist: "
+                + service.register(openDay.getId(), mona).status());
+        service.cancelRegistration(openDay.getId(), mona);
+        service.cancelRegistration(openDay.getId(), hany);
+        System.out.println("  Hany cancels -> " + stateLine(openDay));
+        service.register(openDay.getId(), hany);
+        service.startEvent(openDay.getId());
+        System.out.println("  start()  -> " + stateLine(openDay));
+        attempt("an ongoing event refuses registration", () -> service.register(openDay.getId(), mona));
+        attempt("an ongoing event refuses reminders", () -> service.sendReminder(openDay.getId()));
+        service.checkIn(openDay.getId(), nour);
+        System.out.println("  Check-in works while ongoing: " + openDay.getCheckedIn().size() + " checked in");
+        service.finishEvent(openDay.getId());
+        System.out.println("  finish() -> " + stateLine(openDay));
+        attempt("a completed event cannot be cancelled", () -> service.cancelEvent(openDay.getId()));
+        attempt("a completed event cannot be edited", () -> service.renameEvent(openDay.getId(), "Renamed"));
+        System.out.println(service.attendanceReport(openDay.getId()));
+
         heading("Mona's inbox");
         mona.getInbox().forEach(n -> System.out.println("  - " + n));
     }
@@ -116,6 +147,21 @@ public class EventDemo {
             for (String note : person.takeNewNotes()) {
                 System.out.println("    [inbox of " + person.getName() + "] " + note);
             }
+        }
+    }
+
+    private static String stateLine(Event event) {
+        return event.getName() + " is " + event.getState().name().toUpperCase() + " ("
+                + event.getAttendees().size() + "/" + event.getCapacity() + " registered)";
+    }
+
+    /** Shows what the current state says when an action is not allowed. */
+    private static void attempt(String what, Runnable action) {
+        try {
+            action.run();
+            System.out.println("  Allowed (" + what + "?)");
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            System.out.println("  Refused (" + what + "): " + e.getMessage());
         }
     }
 

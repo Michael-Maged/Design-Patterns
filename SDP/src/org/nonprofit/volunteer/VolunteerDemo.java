@@ -8,6 +8,8 @@ import org.nonprofit.core.observer.EventBus;
 import org.nonprofit.core.observer.SystemEvent;
 import org.nonprofit.core.observer.SystemEventType;
 import org.nonprofit.core.observer.SystemObserver;
+import org.nonprofit.volunteer.iterator.VolunteerAggregate;
+import org.nonprofit.volunteer.iterator.VolunteerIterator;
 import org.nonprofit.volunteer.strategy.AssignmentMode;
 import org.nonprofit.volunteer.strategy.AssignmentStrategy;
 import org.nonprofit.volunteer.strategy.AvailabilityBasedAssignment;
@@ -112,12 +114,29 @@ public class VolunteerDemo {
             System.out.println("  Rejected: " + e.getMessage());
         }
 
-        heading("7. Removing a volunteer frees their open tasks");
+        heading("7. ITERATOR - one collection, walked in different ways");
+        VolunteerAggregate volunteers = service.getVolunteers();
+        walk("Everyone", volunteers.createIterator());
+        walk("Available on Monday", volunteers.createAvailableOnIterator(DayOfWeek.MONDAY));
+        walk("No open task on Monday", volunteers.createUnbookedOnIterator(DayOfWeek.MONDAY));
+        walk("With first aid", volunteers.createSkillIterator("First Aid"));
+        walk("Most hours first", volunteers.createTopHoursIterator());
+
+        heading("8. Removing a volunteer frees their open tasks");
         service.removeVolunteer(nour.getId());
         service.removeVolunteer(karim.getId());
         for (Task t : service.openTasks()) {
             System.out.println("  back in the pool: " + t.summary());
         }
+    }
+
+    /** The client: the same loop works for every iterator. */
+    private static void walk(String label, VolunteerIterator iterator) {
+        StringBuilder names = new StringBuilder();
+        while (iterator.hasNext()) {
+            names.append(names.length() == 0 ? "" : ", ").append(iterator.next().getName());
+        }
+        System.out.printf("  %-24s -> %s%n", label, names);
     }
 
     private static String name(Volunteer volunteer) {

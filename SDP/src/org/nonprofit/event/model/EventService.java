@@ -13,10 +13,8 @@ import org.nonprofit.core.observer.EventBus;
 import org.nonprofit.core.observer.SystemEvent;
 import org.nonprofit.core.observer.SystemEventType;
 import org.nonprofit.event.observer.Attendee;
-import org.nonprofit.event.decorator.BasicTicket;
 import org.nonprofit.event.observer.Event;
 import org.nonprofit.event.observer.EventBusNotifier;
-import org.nonprofit.event.observer.EventChange;
 import org.nonprofit.event.mvc.EventController;
 import org.nonprofit.event.simplefactory.EventFactory;
 import org.nonprofit.event.observer.EventObserver;
@@ -43,11 +41,25 @@ public class EventService {
 
     // ---- Creating and finding events ----
 
+    /** Creates the event and opens it for registration (STATE: Draft, then Open). */
     public Event createEvent(EventType type, String name, LocalDateTime dateTime, String location, int capacity) {
-        return store(EventFactory.create(type, name, dateTime, location, capacity));
+        Event event = createDraft(type, name, dateTime, location, capacity);
+        event.open();
+        return event;
     }
 
     public Event createEvent(String typeInput, String name, LocalDateTime dateTime, String location, int capacity) {
+        Event event = createDraft(typeInput, name, dateTime, location, capacity);
+        event.open();
+        return event;
+    }
+
+    /** Creates the event as a Draft: it can be edited, but nobody can register until it is opened. */
+    public Event createDraft(EventType type, String name, LocalDateTime dateTime, String location, int capacity) {
+        return store(EventFactory.create(type, name, dateTime, location, capacity));
+    }
+
+    public Event createDraft(String typeInput, String name, LocalDateTime dateTime, String location, int capacity) {
         return store(EventFactory.create(typeInput, name, dateTime, location, capacity));
     }
 
@@ -82,7 +94,7 @@ public class EventService {
 
     public List<Event> upcomingEvents(LocalDateTime now) {
         return events.values().stream()
-                .filter(e -> !e.isCancelled() && e.getDateTime().isAfter(now))
+                .filter(e -> e.getState().upcoming() && e.getDateTime().isAfter(now))
                 .sorted((a, b) -> a.getDateTime().compareTo(b.getDateTime()))
                 .toList();
     }
@@ -117,95 +129,36 @@ public class EventService {
         if (addOns == null || Arrays.asList(addOns).contains(null)) {
             throw new IllegalArgumentException("Ticket add-ons cannot be null");
         }
-        if (event.isCancelled()) {
-            throw new IllegalStateException(event.getName() + " is cancelled");
-        }
-        if (event.isRegistered(attendee)) {
-            return RegistrationResult.of(RegistrationResult.Status.ALREADY_REGISTERED);
-        }
-        if (event.isWaitlisted(attendee)) {
-            return RegistrationResult.of(RegistrationResult.Status.ALREADY_WAITLISTED);
-        }
-        if (event.isFull()) {
-            int position = event.addToWaitlist(new WaitlistEntry(attendee, List.of(addOns)));
-            return RegistrationResult.waitlisted(position);
-        }
-        Ticket ticket = issueTicket(event, attendee, List.of(addOns));
-        event.addRegistration(attendee, ticket);
-        bus.publish(new SystemEvent(SystemEventType.EVENT_REGISTERED,
-                "You are registered for " + event.getName() + ": " + ticket, attendee, event));
-        return RegistrationResult.registered(ticket);
+        // The event's state decides: register, waitlist, or refuse (cancelled, started, ...).
+        return event.register(attendee, List.of(addOns));
     }
 
     /**
-     * Same as {@link #register(String, Attendee, TicketAddOn...)}, but refuses
-     * an event that has already started at {@code now}.
+     * Same as {@link #register(String, Attendee, TicketAddOn...)}, but an event
+     * that has already started at {@code now} first becomes Ongoing, so its
+     * state refuses the registration.
      */
     public RegistrationResult register(String eventId, Attendee attendee, LocalDateTime now, TicketAddOn... addOns) {
         Event event = require(eventId);
         requireNow(now);
-        if (!event.getDateTime().isAfter(now)) {
-            throw new IllegalStateException(event.getName() + " has already started - registration is closed");
-        }
+        event.syncWithClock(now);
         return register(eventId, attendee, addOns);
     }
 
     /**
      * Cancels a registration (or removes the person from the waitlist).
-     * A freed seat is given to the first person waiting, unless the event is cancelled.
+     * A freed seat is given to the first person waiting (the Full state does that).
      *
      * @return false if the attendee was neither registered nor waitlisted
      */
     public boolean cancelRegistration(String eventId, Attendee attendee) {
-        Event event = require(eventId);
-        if (event.removeFromWaitlist(attendee)) {
-            return true;
-        }
-        if (event.removeRegistration(attendee) == null) {
-            return false;
-        }
-        promoteFromWaitlist(event);
-        return true;
-    }
-
-    private void promoteFromWaitlist(Event event) {
-        if (event.isCancelled()) {
-            return;
-        }
-        while (!event.isFull()) {
-            WaitlistEntry next = event.pollWaitlist();
-            if (next == null) {
-                return;
-            }
-            Attendee attendee = next.attendee();
-            Ticket ticket = issueTicket(event, attendee, next.addOns());
-            event.addRegistration(attendee, ticket);
-            String message = "a seat opened up - you are now registered (" + ticket.description() + ")";
-            // Only the promoted person is told, not every attendee.
-            attendee.update(event, EventChange.WAITLIST_PROMOTED, message);
-            bus.publish(new SystemEvent(SystemEventType.WAITLIST_PROMOTED,
-                    event.getName() + ": " + message, attendee, event));
-        }
-    }
-
-    /** Builds a basic ticket and wraps it in one decorator per add-on. */
-    private Ticket issueTicket(Event event, Attendee attendee, List<TicketAddOn> addOns) {
-        Ticket ticket = new BasicTicket(event, attendee);
-        for (TicketAddOn addOn : addOns) {
-            ticket = addOn.applyTo(ticket);
-        }
-        return ticket;
+        return require(eventId).cancelRegistration(attendee);
     }
 
     // ---- Attendance ----
 
     public void checkIn(String eventId, Attendee attendee) {
-        Event event = require(eventId);
-        event.requireNotCancelled("check anyone in");
-        if (!event.isRegistered(attendee)) {
-            throw new IllegalArgumentException(attendee.getName() + " is not registered for " + event.getName());
-        }
-        event.markCheckedIn(attendee);
+        require(eventId).checkIn(attendee);
     }
 
     public double attendanceRate(String eventId) {
@@ -263,19 +216,16 @@ public class EventService {
         }
     }
 
-    /** Refuses a cancelled event (see {@link Event#remind()}). */
+    /** The event's state decides whether a reminder may go out (see {@link Event#remind()}). */
     public void sendReminder(String eventId) {
         require(eventId).remind();
     }
 
-    /** Sends a reminder, refusing an event that is cancelled or has already started at {@code now}. */
+    /** Sends a reminder; an event that has already started at {@code now} becomes Ongoing and refuses it. */
     public void sendReminder(String eventId, LocalDateTime now) {
         Event event = require(eventId);
         requireNow(now);
-        event.requireNotCancelled("send a reminder");
-        if (!event.getDateTime().isAfter(now)) {
-            throw new IllegalStateException(event.getName() + " has already started - no reminder sent");
-        }
+        event.syncWithClock(now);
         event.remind();
     }
 
@@ -310,7 +260,24 @@ public class EventService {
     public void setCapacity(String eventId, int capacity) {
         Event event = require(eventId);
         event.setCapacity(capacity);
-        promoteFromWaitlist(event);
+        event.occupancyChanged(); // Full may promote the waitlist and go back to Open; Open may fill up
+    }
+
+    // ---- State changes (the Events admin tab and the demo use these) ----
+
+    /** Draft to Open. */
+    public void openEvent(String eventId) {
+        require(eventId).open();
+    }
+
+    /** Open or Full to Ongoing. */
+    public void startEvent(String eventId) {
+        require(eventId).start();
+    }
+
+    /** Ongoing to Completed. */
+    public void finishEvent(String eventId) {
+        require(eventId).finish();
     }
 
     public void setFundraiserGoal(String eventId, double goal) {

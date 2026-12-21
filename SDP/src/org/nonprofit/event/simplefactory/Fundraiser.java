@@ -23,7 +23,7 @@ public class Fundraiser extends Event {
         if (Double.isNaN(goal) || Double.isInfinite(goal) || goal < 0) {
             throw new IllegalArgumentException("Goal must be a non-negative number");
         }
-        requireNotCancelled("change its goal");
+        requireEditable("change its goal");
         this.fundraisingGoal = goal;
     }
 
@@ -31,7 +31,7 @@ public class Fundraiser extends Event {
         if (Double.isNaN(amount) || Double.isInfinite(amount) || amount <= 0) {
             throw new IllegalArgumentException("Pledge must be a positive number");
         }
-        requireNotCancelled("record a pledge");
+        requireEditable("record a pledge");
         amountRaised += amount;
     }
 

@@ -103,12 +103,13 @@ public class EventPanel extends BorderPane {
         events.getColumns().add(Ui.column("ID", 55, Event::getId));
         events.getColumns().add(Ui.column("Type", 80, Event::getType));
         events.getColumns().add(Ui.column("Name", 160, Event::getName));
+        events.getColumns().add(Ui.column("Status", 75, e -> e.getState().name()));
         events.getColumns().add(Ui.column("Date and time", 115, e -> e.getDateTime().format(DATE_TIME)));
         events.getColumns().add(Ui.column("Location", 120, Event::getLocation));
         events.getColumns().add(Ui.column("Registered", 75, e -> e.getAttendees().size() + "/" + e.getCapacity()));
         events.getColumns().add(Ui.column("Waitlist", 60, e -> e.getWaitlist().size()));
         events.getColumns().add(Ui.column("Ticket", 60, e -> money(e.getBaseTicketPrice())));
-        events.getColumns().add(Ui.column("Status / details", 230, EventPanel::detailsOf));
+        events.getColumns().add(Ui.column("Details", 230, EventPanel::detailsOf));
 
         attendees.getColumns().add(Ui.column("ID", 55, t -> t.getHolder().getId()));
         attendees.getColumns().add(Ui.column("Name", 120, t -> t.getHolder().getName()));
@@ -129,11 +130,8 @@ public class EventPanel extends BorderPane {
         });
     }
 
-    /** "CANCELLED", or the type's own details, e.g. a fundraiser's progress. */
+    /** The type's own details, e.g. a fundraiser's progress (the Status column has the state). */
     private static String detailsOf(Event event) {
-        if (event.isCancelled()) {
-            return "CANCELLED";
-        }
         if (event instanceof Fundraiser f) {
             return String.format(Locale.ROOT, "Goal %s, raised %s (%.0f%%)",
                     money(f.getFundraisingGoal()), money(f.getAmountRaised()), f.progressPercent());

@@ -39,6 +39,11 @@ package "org.nonprofit.app.facade" as here #E3F2FD {
     +beneficiaries(): BeneficiaryService
     +beneficiaryHistory(): CommandHistory
     +beneficiaryHistoryLog(): List<HistoryEntry>
+    +eventsForAdmin(): List<Event>
+    +openEvent(eventId: String): void
+    +startEvent(eventId: String): void
+    +finishEvent(eventId: String): void
+    +cancelEvent(eventId: String): void
     +communication(): CommunicationService
     .. everyday jobs ..
     +recordDonation(donorId, type, date, form): Donation
