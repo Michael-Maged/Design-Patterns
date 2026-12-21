@@ -134,7 +134,7 @@ A "Browse" view where the admin picks a day or a skill (or "top hours") and the 
 - **Available or unbooked?** `AvailableOnDayIterator` asks whether a volunteer works that day; `UnbookedOnDayIterator` asks whether they already have a task then. `freeOn(task)` uses the second one (the "one task per day" rule), and the strategies check availability themselves.
 - **Wiring:** `VolunteerService` keeps a `VolunteerCollection`. `AssignmentStrategy.pick(task, candidates)` takes a `VolunteerIterator` instead of a list, and the leaderboard uses `TopHoursIterator`. `getVolunteers()` gives the screens the `VolunteerAggregate`, which can only be walked, not changed.
 - **Screens:** console Volunteers menu option **18. Browse volunteers**, and the GUI admin tab `gui.volunteer.VolunteerAdminTab`.
-- **Demo:** `VolunteerDemo` section 7 walks the same collection five ways. `NonProfitFacade.volunteers().getVolunteers()` is there for the "Iterator browse" section of `App --demo`.
+- **Demo:** `VolunteerDemo` section 7 walks the same collection five ways. `NonProfitFacade.volunteers().getVolunteers()` feeds the Iterator section (19) of `App --demo`.
 - **Diagrams:** `output/volunteer/iterator.puml` added; `strategy`, `model`, `mvc`, `volunteer` (with their `.svg` files), `overall/overall` and `app/admin` updated.
 
 ### Done when

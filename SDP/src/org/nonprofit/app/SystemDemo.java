@@ -42,6 +42,8 @@ import org.nonprofit.event.model.EventService;
 import org.nonprofit.event.mvc.EventView;
 import org.nonprofit.event.model.RegistrationResult;
 import org.nonprofit.event.decorator.TicketAddOn;
+import org.nonprofit.volunteer.iterator.VolunteerAggregate;
+import org.nonprofit.volunteer.iterator.VolunteerIterator;
 import org.nonprofit.volunteer.strategy.AssignmentMode;
 import org.nonprofit.volunteer.model.Task;
 import org.nonprofit.volunteer.model.Volunteer;
@@ -108,6 +110,7 @@ public final class SystemDemo {
         proxy();
         command();
         state();
+        iterator();
     }
 
     // ---- Singleton ----
@@ -661,6 +664,27 @@ public final class SystemDemo {
             sb.append(share.getKey().getBeneficiary().getName()).append(' ').append(share.getValue());
         }
         return sb.toString();
+    }
+
+    // ---- Iterator ----
+
+    /** Runs last and only reads, so the counts printed by the earlier sections are not affected. */
+    private void iterator() {
+        heading("ITERATOR - one volunteer collection, walked in different ways");
+        VolunteerAggregate all = facade.volunteers().getVolunteers();
+        walk("Everyone", all.createIterator());
+        walk("Available on Monday", all.createAvailableOnIterator(DayOfWeek.MONDAY));
+        walk("With First Aid", all.createSkillIterator("First Aid"));
+        walk("Most hours first", all.createTopHoursIterator());
+    }
+
+    /** The client: the same loop works for every iterator. */
+    private static void walk(String label, VolunteerIterator iterator) {
+        StringBuilder names = new StringBuilder();
+        while (iterator.hasNext()) {
+            names.append(names.length() == 0 ? "" : ", ").append(iterator.next().getName());
+        }
+        System.out.printf("  %-22s -> %s%n", label, names.length() == 0 ? "(nobody)" : names);
     }
 
     private static String nameOf(Volunteer volunteer) {
