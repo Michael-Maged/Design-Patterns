@@ -22,7 +22,7 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 | Client requirements | ✅ Done | `docs/SRS.docx` |
 | CRUD lookup tables | ✅ Done | Create / read / update / delete screens for donors, volunteers, tasks, events, beneficiaries and needs (console + GUI) |
 
-### Phase 2 (code implementation): in progress (2 patterns still missing: Iterator, State)
+### Phase 2 (code implementation): built (every pattern is in; the final whole-system check is still to do)
 
 | Rubric item (1 mark each) | Status | Owner |
 |---|---|---|
@@ -31,11 +31,11 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 | Façade Pattern | ✅ Done | **Student 3**: Core / App (`NonProfitFacade`) |
 | Template Method Pattern | ✅ Done | Donation, Volunteer, Beneficiary (Students 1, 2, 4 defend it) |
 | Iterator Pattern | ✅ Done | **Student 2**: Volunteer (`VolunteerCollection` and its iterators) |
-| State Pattern | ❌ Missing | **Student 6**: Event |
+| State Pattern | ✅ Done | **Student 6**: Event (`event/state/`: `EventState` and six states; `Event` is the Context) |
 | Proxy Pattern | ✅ Done | **Student 1**: Donation (`DonationServiceProxy`: role check + audit log) |
-| Admin Pages | ⚠️ Partial | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ✅ **Student 5**: Communication tab. ✅ **Student 1**: Donations tab. ✅ **Student 4**: Beneficiaries tab. ✅ **Student 2**: Volunteers tab. ⏳ **Student 6** adds the Events tab. |
+| Admin Pages | ✅ Done | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ✅ **Student 5**: Communication tab. ✅ **Student 1**: Donations tab. ✅ **Student 4**: Beneficiaries tab. ✅ **Student 2**: Volunteers tab. ✅ **Student 6**: Events tab. |
 | Core module management | ✅ Done | **Student 3**: facade, wiring every module together |
-| All system working | ⚠️ Partial | **Everyone**. Student 3 runs the final end-to-end check. ✅ **Student 1**: Proxy, Donations tab and `App --demo` section in. ✅ **Student 4**: Command, Beneficiaries tab and `App --demo` section in. |
+| All system working | ⚠️ Partial | **Everyone**. Student 3 runs the final end-to-end check. ✅ **Student 1**: Proxy, Donations tab and `App --demo` section in. ✅ **Student 4**: Command, Beneficiaries tab and `App --demo` section in. ✅ **Student 6**: State, Events tab and `App --demo` section in. |
 
 > **The oral discussion is individual and covers every pattern in the table above.** Each student must be able to explain all of them in our code, not only their own. Use the "How to explain it" lines below to study.
 
@@ -55,7 +55,7 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 ### Order of work
 
 1. ✅ **Student 3 goes first.** Done: `User`, `Role`, `Session` (in `core.security`), the `AdminTab` interface and the admin window are in. Everyone else builds on these.
-2. **Students 1, 2, 4, 5 and 6** then build their pattern and their admin tab, in parallel. They don't depend on each other. ✅ Done: **Student 1** (Proxy + Donations tab, branch `student1-proxy`), **Student 4** (Command + Beneficiaries tab, branch `student4-command`).
+2. **Students 1, 2, 4, 5 and 6** then build their pattern and their admin tab, in parallel. They don't depend on each other. ✅ Done: **Student 1** (Proxy + Donations tab, branch `student1-proxy`), **Student 4** (Command + Beneficiaries tab, branch `student4-command`), **Student 6** (State + Events tab, branch `finish-phase2`).
 3. **Student 3** puts every new feature behind `NonProfitFacade` and runs the final whole-system check.
 
 ---
@@ -187,7 +187,8 @@ Singleton (`DataStore`, `EventBus`), Observer (`EventBus`), MVC main menu + Java
 - ✅ Diagrams: `output/app/facade.puml`, `output/app/admin.puml`, `output/core/security.puml`, and `output/overall/overall.puml` updated. The `.svg` files next to them still need regenerating with PlantUML.
 - ✅ Proxy denied: `App --demo` section 16 (**PROXY**), and the Donations admin tab is plugged in.
 - ✅ Command undo: `App --demo` section 17 (**COMMAND**), and the Beneficiaries admin tab is plugged in.
-- ⏳ When the other patterns are merged: add a demo section each (Iterator browse, State transitions, Adapter send), plug in each admin tab, then do the final clean build + demo + GUI click-through.
+- ✅ State transitions: `App --demo` section 18 (**STATE**), and the Events admin tab is plugged in.
+- ⏳ When the other patterns are merged: add a demo section each (Iterator browse, Adapter send) if missing, then do the final clean build + demo + GUI click-through.
 
 ### Done when
 - [x] Logging in as `STAFF` hides the admin window, and logging in as `ADMIN` shows it.
@@ -322,10 +323,21 @@ Simple Factory (`EventFactory`), Observer (`Event` → `Attendee`, `EventBusNoti
 ### Admin tab: "Events"
 A table of every event with its current state, and buttons to force a state change (Open / Start / Finish / Cancel) on the selected event. A change the current state doesn't allow shows the state's error message.
 
+### Phase 2 status: built (branch `finish-phase2`)
+- **State** (`event/state/`): `EventState` (State: `name`, `register`, `cancelRegistration`, `checkIn`, `sendReminder`, `edit`, `open`, `start`, `finish`, `cancel`, plus `requireRegistrationOpen`, `occupancyChanged`, `clockTick`, `upcoming`). Every operation is refused by default with "`<event> is <state> - cannot <action>`", and each state overrides only what it allows. `DraftState`, `OpenState`, `FullState`, `OngoingState`, `CompletedState` and `CancelledState` are the ConcreteStates.
+- **Context:** `Event` holds `private EventState state` (no more `cancelled` flag) and delegates `register`, `cancelRegistration`, `checkIn`, `remind`, `cancel`, `open`, `start`, `finish` and every edit (`requireEditable`) to it. The states call `event.setState(...)`. `isCancelled()` is now just "is the state `CancelledState`".
+- **Flow:** `EventFactory` makes a **Draft**. `EventService.createEvent(...)` opens it at once (so `SampleData`, the console and the GUI work as before); `createDraft(...)` leaves it as a Draft. **Open** moves to **Full** when the last seat is taken; **Full** puts newcomers on the waitlist and moves back to **Open** when a seat is freed (a cancellation, or more capacity) and nobody is waiting. `start()` gives **Ongoing** (check-in only), `finish()` gives **Completed** (read-only). Draft, Open and Full can be cancelled (everyone registered or waiting is told, as before).
+- **Same messages as before:** a cancelled event still says "`X is cancelled`" on registering and "`X is cancelled - cannot rename it`" (etc.) on changes. The `register(..., now, ...)` and `sendReminder(..., now)` calls first let an Open or Full event whose start time has passed become Ongoing, so "`X has already started - registration is closed`" now comes from `OngoingState`, not from an `if` in `EventService`.
+- **Decisions to know:** check-in is allowed in Open, Full and Ongoing (so doors can open before the start, as the demos already did); editing (including recording a pledge) is allowed in Draft, Open and Full only; a registration can only be cancelled while the event is Open or Full; an Ongoing event cannot be cancelled (finish it). Upcoming events and reminders only cover Open and Full events.
+- **Status shown:** console event lists start with `[Open]`, `[Full]` ...; the GUI event table has a **Status** column.
+- **Admin tab:** `gui.event.EventAdminTab` (+ `EventAdminPanel`): every event with its state, and **Open**, **Start**, **Finish**, **Cancel event** and **Refresh** buttons. A change the state refuses shows its message in a dialog. It works through `NonProfitFacade.eventsForAdmin()`, `openEvent`, `startEvent`, `finishEvent` and `cancelEvent` (admin only; they call the new `EventService.openEvent` / `startEvent` / `finishEvent`).
+- **Demo:** `EventDemo` section 9 and `App --demo` section 18 (**STATE**, last so the earlier sections are unchanged): Draft refuses registration, Open, Full, Open again after a cancellation, Ongoing (refuses registration and reminders, check-in works), Completed (refuses cancelling and editing).
+- **Diagrams:** `output/event/state.puml` added; `event`, `model`, `observer`, `output/app/admin`, `output/app/facade` and `output/overall/overall` updated, and their `.svg` files rendered.
+
 ### Done when
-- [ ] No `if (cancelled)` or "has started" checks remain in `EventService`. The states handle them.
-- [ ] Draft → Open → Full → Open (after a cancellation) → Ongoing → Completed works in the demo.
-- [ ] `output/event/state.puml` diagram added.
+- [x] No `if (cancelled)` or "has started" checks remain in `EventService`. The states handle them.
+- [x] Draft → Open → Full → Open (after a cancellation) → Ongoing → Completed works in the demo.
+- [x] `output/event/state.puml` diagram added.
 
 **How to explain it:** *"The event behaves differently depending on its state, so each state is its own class, and the event delegates to whichever one it currently holds. Adding a 'Postponed' status means adding one class instead of editing every method."*
 
@@ -390,6 +402,8 @@ java --module-path lib\javafx-sdk-21\lib --add-modules javafx.controls --enable-
 PlantUML files live in **`output/`**: one per pattern folder (`output/<module>/<folder>.puml`), one per module (`output/<module>/<module>.puml`) and `output/overall/overall.puml` for the whole system. They are kept up to date by hand, so when your code changes, update your diagram too. View them with the VS Code *PlantUML* extension or check them with `plantuml -checkonly output/**/*.puml`.
 
 The Proxy diagram is `output/donation/proxy.puml`. The `.svg` files were not regenerated for it or for the diagrams the Proxy work changed (`output/donation/donation`, `model`, `mvc`, `output/overall/overall`, `output/app/facade`, `output/app/singleton`), so render them with PlantUML before submitting.
+
+The State diagram is `output/event/state.puml`. Its `.svg` and the ones for the diagrams the State work changed (`output/event/event`, `model`, `observer`, `output/app/admin`, `output/app/facade`, `output/overall/overall`) have been rendered.
 
 The Command diagram is `output/beneficiary/command.puml`. Its `.svg` and the ones for the diagrams the Command work changed (`output/beneficiary/beneficiary`, `model`, `mvc`, `output/overall/overall`, `output/app/facade`, `output/app/singleton`, `output/app/admin`) have been rendered.
 
