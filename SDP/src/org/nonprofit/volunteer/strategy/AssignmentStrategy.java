@@ -1,6 +1,6 @@
 package org.nonprofit.volunteer.strategy;
 
-import java.util.List;
+import org.nonprofit.volunteer.iterator.VolunteerIterator;
 import org.nonprofit.volunteer.model.Task;
 import org.nonprofit.volunteer.model.Volunteer;
 import org.nonprofit.volunteer.model.VolunteerService;
@@ -13,10 +13,10 @@ import org.nonprofit.volunteer.model.VolunteerService;
 public interface AssignmentStrategy {
 
     /**
-     * @param candidates volunteers who are free on the task's day
+     * @param candidates walks the volunteers without another unfinished task on the task's day
      * @return the chosen volunteer, or null if nobody fits
      */
-    Volunteer pick(Task task, List<Volunteer> candidates);
+    Volunteer pick(Task task, VolunteerIterator candidates);
 
     /** Short label shown in menus and demo output. */
     String name();

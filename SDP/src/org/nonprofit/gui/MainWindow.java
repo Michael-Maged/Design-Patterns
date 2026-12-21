@@ -22,6 +22,7 @@ import org.nonprofit.gui.communication.CommunicationGuiController;
 import org.nonprofit.gui.donation.DonationAdminTab;
 import org.nonprofit.gui.donation.DonationGuiController;
 import org.nonprofit.gui.event.EventGuiController;
+import org.nonprofit.gui.volunteer.VolunteerAdminTab;
 import org.nonprofit.gui.volunteer.VolunteerGuiController;
 
 import javafx.scene.Node;
@@ -88,6 +89,7 @@ public class MainWindow {
             List<AdminTab> adminTabs = new ArrayList<>();
             adminTabs.add(new DashboardTab(facade));
             adminTabs.add(new UsersTab(facade, dialogs));
+            adminTabs.add(new VolunteerAdminTab(facade.volunteers(), dialogs));
             adminTabs.add(new CommunicationAdminTab(facade.communication(), dialogs));
             adminTabs.add(new DonationAdminTab(facade::donationAuditLog, facade::deniedDonationAttempts, dialogs));
             adminTabs.add(new BeneficiaryAdminTab(facade.beneficiaryHistory(), facade::beneficiaryHistoryLog, dialogs));

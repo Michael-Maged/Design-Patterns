@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 import org.nonprofit.core.model.ContactPreference;
 import org.nonprofit.core.observer.EventBus;
 import org.nonprofit.core.observer.SystemEventType;
+import org.nonprofit.volunteer.iterator.VolunteerAggregate;
 import org.nonprofit.volunteer.strategy.AssignmentMode;
 import org.nonprofit.volunteer.model.Task;
 import org.nonprofit.volunteer.model.Volunteer;
@@ -81,6 +82,7 @@ public class VolunteerController {
                     case 15: view.showText(service.leaderboardReport(5)); break;
                     case 16: hoursCertificate(); break;
                     case 17: participationCertificate(); break;
+                    case 18: browse(); break;
                     case 0: running = false; break;
                     default: view.showError("Please choose a number from the menu.");
                 }
@@ -161,6 +163,25 @@ public class VolunteerController {
             view.showMessage("Removed " + id + ". Their unfinished tasks are open again.");
         } else {
             view.showError("No volunteer with id " + id);
+        }
+    }
+
+    /** Each choice walks the same volunteers with a different ITERATOR. */
+    private void browse() {
+        VolunteerAggregate volunteers = service.getVolunteers();
+        int choice = view.showBrowseMenu();
+        switch (choice) {
+            case 1:
+                view.showVolunteers(volunteers.createAvailableOnIterator(parseDay(view.ask("Day (e.g. sat)"))));
+                break;
+            case 2:
+                view.showVolunteers(volunteers.createSkillIterator(view.ask("Skill")));
+                break;
+            case 3:
+                view.showVolunteers(volunteers.createTopHoursIterator());
+                break;
+            default:
+                view.showError("Please choose 1, 2 or 3.");
         }
     }
 

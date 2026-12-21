@@ -39,6 +39,7 @@ package "org.nonprofit.volunteer" as m_volunteer {
   rectangle "<b>mvc</b>\n<size:10>MVC (screen)</size>\n----\nVolunteerController\nVolunteerView" as volunteer_mvc #FFF8E1
   rectangle "<b>model</b>\n<size:10>MVC Model (service and data)</size>\n----\nHourEntry\nTask\nVolunteer\nVolunteerService" as volunteer_model #F3EEF8
   rectangle "<b>strategy</b>\n<size:10>STRATEGY</size>\n----\nAssignmentStrategy\nAssignmentMode\nAvailabilityBasedAssignment\nPreferenceBasedAssignment\nSkillBasedAssignment" as volunteer_strategy #EAF2FB
+  rectangle "<b>iterator</b>\n<size:10>ITERATOR</size>\n----\nVolunteerAggregate\nVolunteerIterator\nVolunteerCollection\nAllVolunteersIterator\nAvailableOnDayIterator\nUnbookedOnDayIterator\nSkillIterator\nTopHoursIterator" as volunteer_iterator #E0F2F1
   rectangle "<b>templatemethod</b>\n<size:10>TEMPLATE METHOD</size>\n----\nCertificate\nEventParticipationCertificate\nHoursCertificate" as volunteer_templatemethod #FDF3E7
 }
 package "org.nonprofit.event" as m_event {
@@ -76,7 +77,8 @@ donation_templatemethod -[hidden]down- donation_proxy
 donation_proxy -[hidden]down- core_observer
 volunteer_mvc -[hidden]down- volunteer_model
 volunteer_model -[hidden]down- volunteer_strategy
-volunteer_strategy -[hidden]down- volunteer_templatemethod
+volunteer_strategy -[hidden]down- volunteer_iterator
+volunteer_iterator -[hidden]down- volunteer_templatemethod
 volunteer_templatemethod -[hidden]down- core_observer
 event_mvc -[hidden]down- event_model
 event_model -[hidden]down- event_simplefactory
