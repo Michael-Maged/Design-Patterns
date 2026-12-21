@@ -21,13 +21,13 @@ public class Workshop extends Event {
 
     public void setTopic(String topic) {
         requireText(topic, "Workshop topic");
-        requireNotCancelled("change its topic");
+        requireEditable("change its topic");
         this.topic = topic;
     }
 
     public void setInstructor(String instructor) {
         requireText(instructor, "Instructor");
-        requireNotCancelled("change its instructor");
+        requireEditable("change its instructor");
         this.instructor = instructor;
     }
 
@@ -35,7 +35,7 @@ public class Workshop extends Event {
     public void setDetails(String topic, String instructor) {
         requireText(topic, "Workshop topic");
         requireText(instructor, "Instructor");
-        requireNotCancelled("change its details");
+        requireEditable("change its details");
         this.topic = topic;
         this.instructor = instructor;
     }

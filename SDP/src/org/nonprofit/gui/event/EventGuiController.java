@@ -164,9 +164,7 @@ public class EventGuiController {
      */
     private void editEvent() {
         Event event = requireSelectedEvent();
-        if (event.isCancelled()) {
-            throw new IllegalStateException(event.getName() + " is cancelled - it cannot be edited");
-        }
+        event.requireEditable("edit it"); // the state refuses (cancelled, started, ...)
         Form form = new Form("Edit " + event)
                 .header(Ui.display(event.getType()) + ". People registered are told about a new date, time or place.")
                 .text("name", "Name", event.getName())
@@ -328,12 +326,9 @@ public class EventGuiController {
      */
     private void register() {
         Event event = requireSelectedEvent();
-        if (event.isCancelled()) {
-            throw new IllegalStateException(event.getName() + " is cancelled");
-        }
-        if (!event.getDateTime().isAfter(LocalDateTime.now())) {
-            throw new IllegalStateException(event.getName() + " has already started - registration is closed");
-        }
+        // The event's state says whether registration is open (cancelled, started, ...).
+        event.syncWithClock(LocalDateTime.now());
+        event.requireRegistrationOpen();
         List<Object> people = new ArrayList<>();
         people.add(NEW_PERSON);
         people.addAll(service.listAttendees());

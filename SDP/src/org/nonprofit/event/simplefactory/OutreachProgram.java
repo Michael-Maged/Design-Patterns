@@ -22,7 +22,7 @@ public class OutreachProgram extends Event {
         if (targetCommunity == null || targetCommunity.isBlank()) {
             throw new IllegalArgumentException("Target community is required");
         }
-        requireNotCancelled("change its target community");
+        requireEditable("change its target community");
         this.targetCommunity = targetCommunity;
     }
     public String getTargetCommunity() { return targetCommunity; }

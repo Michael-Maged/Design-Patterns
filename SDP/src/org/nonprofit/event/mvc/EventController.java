@@ -185,12 +185,9 @@ public class EventController {
      */
     private void registerAttendee() {
         Event event = requireEvent(askId("Event id"));
-        if (event.isCancelled()) {
-            throw new IllegalStateException(event.getName() + " is cancelled");
-        }
-        if (!event.getDateTime().isAfter(LocalDateTime.now())) {
-            throw new IllegalStateException(event.getName() + " has already started - registration is closed");
-        }
+        // The event's state says whether registration is open (cancelled, started, ...).
+        event.syncWithClock(LocalDateTime.now());
+        event.requireRegistrationOpen();
         view.showList(attendeeLines(), "No attendees on file yet.");
         String attendeeId = askId("Attendee id (leave empty for a new person)");
         Attendee attendee;
@@ -272,7 +269,7 @@ public class EventController {
     private static List<String> summaries(List<Event> events) {
         List<String> lines = new ArrayList<>();
         for (Event event : events) {
-            lines.add(event.summary());
+            lines.add("[" + event.getState().name() + "] " + event.summary());
         }
         return lines;
     }
