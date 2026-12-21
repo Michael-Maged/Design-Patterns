@@ -22,7 +22,7 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 | Client requirements | ✅ Done | `docs/SRS.docx` |
 | CRUD lookup tables | ✅ Done | Create / read / update / delete screens for donors, volunteers, tasks, events, beneficiaries and needs (console + GUI) |
 
-### Phase 2 (code implementation): built (every pattern is in; the final whole-system check is still to do)
+### Phase 2 (code implementation): done (every pattern and every admin tab is in; `App --demo` runs all 19 sections)
 
 | Rubric item (1 mark each) | Status | Owner |
 |---|---|---|
@@ -35,7 +35,7 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 | Proxy Pattern | ✅ Done | **Student 1**: Donation (`DonationServiceProxy`: role check + audit log) |
 | Admin Pages | ✅ Done | ✅ **Student 3**: login, admin window, Users and Dashboard tabs. ✅ **Student 5**: Communication tab. ✅ **Student 1**: Donations tab. ✅ **Student 4**: Beneficiaries tab. ✅ **Student 2**: Volunteers tab. ✅ **Student 6**: Events tab. |
 | Core module management | ✅ Done | **Student 3**: facade, wiring every module together |
-| All system working | ⚠️ Partial | **Everyone**. Student 3 runs the final end-to-end check. ✅ **Student 1**: Proxy, Donations tab and `App --demo` section in. ✅ **Student 4**: Command, Beneficiaries tab and `App --demo` section in. ✅ **Student 6**: State, Events tab and `App --demo` section in. |
+| All system working | ✅ Done | **Everyone**. Console build, full GUI build and every demo run without errors. Not yet clicked through in the GUI by hand. ✅ **Student 1**: Proxy, Donations tab and `App --demo` section in. ✅ **Student 4**: Command, Beneficiaries tab and `App --demo` section in. ✅ **Student 6**: State, Events tab and `App --demo` section in. |
 
 > **The oral discussion is individual and covers every pattern in the table above.** Each student must be able to explain all of them in our code, not only their own. Use the "How to explain it" lines below to study.
 
