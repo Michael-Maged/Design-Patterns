@@ -37,7 +37,7 @@ package "org.nonprofit.event.observer" as here #EEF7EE {
     -location: String
     -capacity: int
     -baseTicketPrice: double
-    -cancelled: boolean
+    -state: EventState
     -registrations: Map<Attendee, Ticket>
     -waitlist: Deque<WaitlistEntry>
     -checkedIn: Set<Attendee>
@@ -45,7 +45,18 @@ package "org.nonprofit.event.observer" as here #EEF7EE {
     --
     #Event(id: String, name: String, dateTime: LocalDateTime, location: String, capacity: int, baseTicketPrice: double)
     +{static} validateDetails(name: String, dateTime: LocalDateTime, location: String, capacity: int): void
-    +requireNotCancelled(action: String): void
+    +getState(): EventState
+    +setState(newState: EventState): void
+    +open(): void
+    +start(): void
+    +finish(): void
+    +register(attendee: Attendee, addOns: List<TicketAddOn>): RegistrationResult
+    +cancelRegistration(attendee: Attendee): boolean
+    +checkIn(attendee: Attendee): void
+    +requireEditable(action: String): void
+    +requireRegistrationOpen(): void
+    +occupancyChanged(): void
+    +syncWithClock(now: LocalDateTime): void
     +{abstract} getType(): EventType
     #{abstract} details(): String
     +registerObserver(observer: EventObserver): void
@@ -55,6 +66,12 @@ package "org.nonprofit.event.observer" as here #EEF7EE {
     +relocate(newLocation: String): void
     +cancel(): void
     +remind(): void
+    +announceCancellation(): void
+    +announceReminder(): void
+    +issueTicket(attendee: Attendee, addOns: List<TicketAddOn>): Ticket
+    +seat(attendee: Attendee, ticket: Ticket): void
+    +promoteFromWaitlist(): void
+    +isCancelled(): boolean
     +isFull(): boolean
     +isRegistered(attendee: Attendee): boolean
     +isWaitlisted(attendee: Attendee): boolean
@@ -96,6 +113,9 @@ package "org.nonprofit.core.model" as other0 #F5F5F5 {
 package "org.nonprofit.event.decorator" as other1 #F5F5F5 {
   interface Ticket <<Component>>
 }
+package "org.nonprofit.event.state" as other2 #F5F5F5 {
+  interface EventState <<State>>
+}
 
 Attendee -up-|> Person
 Attendee .up.|> EventObserver
@@ -104,6 +124,7 @@ Event .up.|> EventSubject
 EventBusNotifier .up.|> EventObserver
 Event --> "*" Attendee : checkedIn
 Event --> "*" EventObserver : observers
+Event --> "1" EventState : state
 Event --> "*" Ticket : registrations
 
 note as N1

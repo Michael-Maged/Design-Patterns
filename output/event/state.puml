@@ -1,0 +1,133 @@
+' Written by hand from the Java source on 2026-12-21.
+
+@startuml event_state
+' Folder org.nonprofit.event.state: the STATE pattern.
+' Event (in event.observer) is the Context and holds the current EventState; each status is a ConcreteState.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 60
+skinparam noteBackgroundColor #FFFDE7
+hide circle
+hide empty members
+title event / state  (STATE)
+top to bottom direction
+
+package "org.nonprofit.event.mvc + org.nonprofit.event.model + org.nonprofit.gui.event" as client #FFF8E1 {
+  class EventController <<Client>>
+  class EventService <<Client>>
+  class EventAdminTab <<Client>>
+}
+
+package "org.nonprofit.event.observer" as ctx #EEF7EE {
+  abstract class Event <<Context>> {
+    -state: EventState
+    --
+    +getState(): EventState
+    +setState(newState: EventState): void
+    +open(): void
+    +start(): void
+    +finish(): void
+    +cancel(): void
+    +register(attendee: Attendee, addOns: List<TicketAddOn>): RegistrationResult
+    +cancelRegistration(attendee: Attendee): boolean
+    +checkIn(attendee: Attendee): void
+    +remind(): void
+    +requireEditable(action: String): void
+    +requireRegistrationOpen(): void
+    +occupancyChanged(): void
+    +syncWithClock(now: LocalDateTime): void
+    +announceCancellation(): void
+    +announceReminder(): void
+    +issueTicket(attendee: Attendee, addOns: List<TicketAddOn>): Ticket
+    +seat(attendee: Attendee, ticket: Ticket): void
+    +promoteFromWaitlist(): void
+  }
+}
+
+package "org.nonprofit.event.state" as here #E0F2F1 {
+  interface EventState <<State>> {
+    +{abstract} name(): String
+    +upcoming(): boolean
+    +register(event: Event, attendee: Attendee, addOns: List<TicketAddOn>): RegistrationResult
+    +requireRegistrationOpen(event: Event): void
+    +cancelRegistration(event: Event, attendee: Attendee): boolean
+    +checkIn(event: Event, attendee: Attendee): void
+    +sendReminder(event: Event): void
+    +edit(event: Event, action: String): void
+    +open(event: Event): void
+    +start(event: Event): void
+    +finish(event: Event): void
+    +cancel(event: Event): void
+    +occupancyChanged(event: Event): void
+    +clockTick(event: Event, now: LocalDateTime): void
+    +refuse(event: Event, action: String): IllegalStateException
+  }
+  class DraftState <<ConcreteState>> {
+    edit, open, cancel allowed
+    registration refused
+  }
+  class OpenState <<ConcreteState>> {
+    register, edit, remind, check in, cancel
+    full -> FullState
+  }
+  class FullState <<ConcreteState>> {
+    new people go on the waitlist
+    seat freed or capacity grown -> OpenState
+  }
+  class OngoingState <<ConcreteState>> {
+    check in only; finish
+  }
+  class CompletedState <<ConcreteState>> {
+    read-only
+  }
+  class CancelledState <<ConcreteState>> {
+    refuses everything
+  }
+}
+
+EventController ..> Event : register / list
+EventService ..> Event : delegates
+EventAdminTab ..> Event : open / start / finish / cancel
+
+Event o--> "1" EventState : state
+
+DraftState .up.|> EventState
+OpenState .up.|> EventState
+FullState .up.|> EventState
+OngoingState .up.|> EventState
+CompletedState .up.|> EventState
+CancelledState .up.|> EventState
+
+DraftState ..> OpenState : open()
+DraftState ..> CancelledState : cancel()
+OpenState ..> FullState : last seat taken
+OpenState ..> OngoingState : start()
+OpenState ..> CancelledState : cancel()
+FullState ..> OpenState : seat freed
+FullState ..> OngoingState : start()
+FullState ..> CancelledState : cancel()
+OngoingState ..> CompletedState : finish()
+
+note as N1
+  <b>STATE</b>: what an event allows depends on its status, so each status
+  is its own class and Event (the Context) delegates to the one it holds.
+  A state changes the event with event.setState(new ...State()).
+  Draft -> Open -> Full -> Open (a seat is freed) -> Ongoing -> Completed;
+  Draft, Open and Full can also go to Cancelled.
+  A refused action throws IllegalStateException with the state's message,
+  e.g. "... is cancelled - cannot rename it". Adding a Postponed status
+  means adding one class instead of editing every method.
+end note
+
+note as N2
+  <b>Status flow</b>
+  [*] --> Draft (EventFactory)
+  Draft --> Open : open()   (EventService.createEvent opens it at once)
+  Open --> Full : last seat taken
+  Full --> Open : someone cancels / capacity grows
+  Open, Full --> Ongoing : start()   (or the start time passes)
+  Ongoing --> Completed : finish()
+  Draft, Open, Full --> Cancelled : cancel()
+end note
+@enduml

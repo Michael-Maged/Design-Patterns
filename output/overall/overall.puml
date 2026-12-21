@@ -48,6 +48,7 @@ package "org.nonprofit.event" as m_event {
   rectangle "<b>simplefactory</b>\n<size:10>SIMPLE FACTORY</size>\n----\nEventFactory\nEventType\nFundraiser\nOutreachProgram\nWorkshop" as event_simplefactory #E8EAF6
   rectangle "<b>observer</b>\n<size:10>OBSERVER</size>\n----\nEventObserver\nEventSubject\nEvent\nAttendee\nEventBusNotifier\nEventChange" as event_observer #EEF7EE
   rectangle "<b>decorator</b>\n<size:10>DECORATOR</size>\n----\nTicket\nTicketDecorator\nBasicTicket\nMealTicket\nParkingTicket\nTicketAddOn\nVipTicket" as event_decorator #FCE4EC
+  rectangle "<b>state</b>\n<size:10>STATE</size>\n----\nEventState\nDraftState\nOpenState\nFullState\nOngoingState\nCompletedState\nCancelledState" as event_state #E0F2F1
 }
 package "org.nonprofit.beneficiary" as m_beneficiary {
   rectangle "<b>mvc</b>\n<size:10>MVC (screen)</size>\n----\nBeneficiaryController\nBeneficiaryView" as beneficiary_mvc #FFF8E1
@@ -84,7 +85,8 @@ event_mvc -[hidden]down- event_model
 event_model -[hidden]down- event_simplefactory
 event_simplefactory -[hidden]down- event_observer
 event_observer -[hidden]down- event_decorator
-event_decorator -[hidden]down- core_observer
+event_decorator -[hidden]down- event_state
+event_state -[hidden]down- core_observer
 beneficiary_mvc -[hidden]down- beneficiary_model
 beneficiary_model -[hidden]down- beneficiary_strategy
 beneficiary_strategy -[hidden]down- beneficiary_templatemethod
