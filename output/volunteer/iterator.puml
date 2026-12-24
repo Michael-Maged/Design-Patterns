@@ -1,6 +1,14 @@
 ' Written by hand from the Java source on 2026-12-13.
 
 @startuml volunteer_iterator
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 ' Folder org.nonprofit.volunteer.iterator: every class in this package with its members.
 ' Classes from other packages are shown by name only.
 ' Drawing rules: parents above children (realization for interfaces, generalization for classes);
@@ -16,14 +24,14 @@ title volunteer / iterator  (ITERATOR)
 top to bottom direction
 
 package "org.nonprofit.volunteer.iterator" as here #E0F2F1 {
-  interface VolunteerAggregate <<Aggregate>> {
+  interface VolunteerAggregate <<interface>> <<Aggregate>> {
     +{abstract} createIterator(): VolunteerIterator
     +{abstract} createAvailableOnIterator(day: DayOfWeek): VolunteerIterator
     +{abstract} createUnbookedOnIterator(day: DayOfWeek): VolunteerIterator
     +{abstract} createSkillIterator(skill: String): VolunteerIterator
     +{abstract} createTopHoursIterator(): VolunteerIterator
   }
-  interface VolunteerIterator <<Iterator>> {
+  interface VolunteerIterator <<interface>> <<Iterator>> {
     +{abstract} hasNext(): boolean
     +{abstract} next(): Volunteer
   }
@@ -89,9 +97,9 @@ AvailableOnDayIterator -up-|> FilteringIterator
 UnbookedOnDayIterator -up-|> FilteringIterator
 SkillIterator -up-|> FilteringIterator
 FilteringIterator -up-> "1" VolunteerIterator : source
-VolunteerCollection o-down- "*" Volunteer
+VolunteerCollection o-down- "0..*" Volunteer
 VolunteerCollection .right.> VolunteerIterator : <<creates>>
-VolunteerService -down-> "1" VolunteerCollection : volunteers
+VolunteerService *-down- "1" VolunteerCollection : volunteers
 VolunteerService .down.> VolunteerIterator : uses
 
 note as N1

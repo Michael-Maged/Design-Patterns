@@ -401,6 +401,19 @@ java --module-path lib\javafx-sdk-21\lib --add-modules javafx.controls --enable-
 
 PlantUML files live in **`output/`**: one per pattern folder (`output/<module>/<folder>.puml`), one per module (`output/<module>/<module>.puml`) and `output/overall/overall.puml` for the whole system. They are kept up to date by hand, so when your code changes, update your diagram too. View them with the VS Code *PlantUML* extension or check them with `plantuml -checkonly output/**/*.puml`.
 
+The class diagrams follow the UML rules from Lab 1 (each `.puml` repeats them in its header):
+
+| Relationship | Arrow | Used when |
+|---|---|---|
+| Generalization | solid line, hollow triangle | `extends` |
+| Realization | dashed line, hollow triangle | `implements` |
+| Composition | filled diamond at the whole | the whole creates and owns the part, and the part dies with it (e.g. `DataStore` and its services, `Volunteer` and its `HourEntry` log) |
+| Aggregation | hollow diamond at the whole | the whole holds parts that live on their own: passed in, shared or swappable (e.g. the main menu and its screens, a context and its strategy or state, a decorator and the component it wraps) |
+| Directed association | solid arrow | a class only keeps a reference to another (e.g. a controller and its service, an adapter and its adaptee) |
+| Dependency | dashed arrow with a label | `<<creates>>` and other uses that are not fields |
+
+Multiplicities are `1`, `0..1`, `0..*`, `1..*`. Interfaces are marked `<<interface>>`, enums `<<enumeration>>`, and abstract class names are in italics.
+
 Every `.puml` has an up-to-date `.svg` next to it. The Phase 2 pattern diagrams are `output/donation/proxy`, `output/volunteer/iterator`, `output/event/state`, `output/beneficiary/command`, `output/communication/adapter`, `output/app/facade` and `output/app/admin` (with `output/core/security`). If you change a `.puml`, render its `.svg` again. Without Graphviz, the jar that ships with the VS Code PlantUML extension works:
 
 ```bash

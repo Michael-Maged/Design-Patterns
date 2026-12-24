@@ -1,6 +1,14 @@
 ' Written by hand from the Java source on 2026-12-14.
 
 @startuml beneficiary_command
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 ' Folder org.nonprofit.beneficiary.command: the COMMAND pattern (with undo / redo).
 ' Every class in the package with its members; classes from other packages by name only.
 skinparam classAttributeIconSize 0
@@ -35,7 +43,7 @@ package "org.nonprofit.beneficiary.command" as here #E0F2F1 {
     +history(): List<HistoryEntry>
     -record(action: Action, command: BeneficiaryCommand): void
   }
-  interface BeneficiaryCommand <<Command>> {
+  interface BeneficiaryCommand <<interface>> <<Command>> {
     +{abstract} execute(): void
     +{abstract} undo(): void
     +{abstract} describe(): String
@@ -56,7 +64,7 @@ package "org.nonprofit.beneficiary.command" as here #E0F2F1 {
     +describe(): String
     +toString(): String
   }
-  enum "HistoryEntry.Action" as Action {
+  enum "HistoryEntry.Action" as Action <<enumeration>> {
     DONE
     UNDONE
     REDONE
@@ -166,8 +174,8 @@ BeneficiaryAdminTab --> "1" CommandHistory : history
 BeneficiaryController ..> BeneficiaryCommand : creates
 BeneficiaryGuiController ..> BeneficiaryCommand : creates
 
-CommandHistory o--> "*" BeneficiaryCommand : undoStack, redoStack
-CommandHistory --> "*" HistoryEntry : log
+CommandHistory o-- "0..*" BeneficiaryCommand : undoStack, redoStack
+CommandHistory *-- "0..*" HistoryEntry : log
 CommandHistory ..> Session : currentUser()
 HistoryEntry --> Action : action
 

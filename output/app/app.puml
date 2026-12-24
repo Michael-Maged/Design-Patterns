@@ -8,11 +8,14 @@
 ' Module org.nonprofit.app: every pattern package with its classes (members hidden).
 ' Generated from the Java source; each package has its own detailed diagram in
 ' output/app/<package>.puml. Demo and runner classes are left out.
-' Drawing rules: parents above children (realization for interfaces, generalization for classes);
-' only structural links (inheritance and field associations, no method-parameter 'uses' arrows);
-' associations only inside the package, to an abstraction or to a pattern participant of the module;
-' enum/record fields stay attributes;
-' one line per pair of classes; <<creates>> only for factories.
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -29,7 +32,7 @@ package "org.nonprofit.app.mvc  (MVC (screen))" as f_mvc #FFF8E1 {
   class MainMenuView <<View>>
 }
 package "org.nonprofit.app.singleton  (SINGLETON)" as f_singleton #E0F7FA {
-  enum BroadcastGroup
+  enum BroadcastGroup <<enumeration>>
   class DataStore <<Singleton>>
 }
 package "org.nonprofit.app.facade  (FACADE)" as f_facade #E3F2FD {
@@ -73,19 +76,19 @@ package "org.nonprofit.volunteer.mvc" as ext9 #F5F5F5 {
   class VolunteerController <<Controller>>
 }
 
-DataStore --> "1" BeneficiaryService
-DataStore --> "1" CommunicationService
-DataStore --> "1" DonationService
-DataStore --> "1" EventService
-DataStore --> "1" VolunteerService
-MainMenuController --> "1" BeneficiaryController
-MainMenuController --> "1" CommunicationController
-MainMenuController --> "1" DonationController
-MainMenuController --> "1" EventController
+DataStore *-- "1" BeneficiaryService
+DataStore *-- "1" CommunicationService
+DataStore *-- "1" DonationService
+DataStore *-- "1" EventService
+DataStore *-- "1" VolunteerService
+MainMenuController o-- "1" BeneficiaryController
+MainMenuController o-- "1" CommunicationController
+MainMenuController o-- "1" DonationController
+MainMenuController o-- "1" EventController
 MainMenuController --> "1" MainMenuView
-MainMenuController --> "1" VolunteerController
+MainMenuController o-- "1" VolunteerController
 MainMenuController --> "1" NonProfitFacade
-MainMenuController --> "1" AdminMenuController
+MainMenuController o-- "1" AdminMenuController
 NonProfitFacade --> "1" DataStore
 NonProfitFacade ..> DashboardSummary : <<creates>>
 LoginController --> "1" NonProfitFacade

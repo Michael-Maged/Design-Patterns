@@ -1,6 +1,14 @@
 ' Written by hand from the Java source on 2026-12-12.
 
 @startuml communication_adapter
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 ' Folder org.nonprofit.communication.adapter (+ adapter.external): the ADAPTER pattern.
 ' Every class in the two packages with its members; classes from other packages by name only.
 skinparam classAttributeIconSize 0
@@ -23,7 +31,7 @@ package "org.nonprofit.communication.strategy" as client #EAF2FB {
     +channelFor(preference: ContactPreference): CommunicationChannel
     +channelFor(person: Person): CommunicationChannel
   }
-  interface CommunicationChannel <<Target>> {
+  interface CommunicationChannel <<interface>> <<Target>> {
     +{abstract} send(message: Message): String
     +{abstract} name(): String
     +decorate(content: MessageContent, organisation: String): MessageContent
@@ -101,7 +109,7 @@ package "org.nonprofit.communication.adapter.external  (third-party stand-ins)" 
   }
 }
 
-ChannelSelector --> "1" CommunicationChannel : email, sms, social
+ChannelSelector *-- "1" CommunicationChannel : email, sms, social
 SendGridEmailAdapter .up.|> CommunicationChannel
 TwilioSmsAdapter .up.|> CommunicationChannel
 FacebookAdapter .up.|> CommunicationChannel

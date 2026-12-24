@@ -1,6 +1,14 @@
 ' Written by hand from the Java source on 2026-12-12.
 
 @startuml core_security
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 ' Folder org.nonprofit.core.security: who can sign in and with which role.
 ' It is in core so that every module may check the signed-in user's role
 ' (for example a protection proxy in the donation module).
@@ -14,7 +22,7 @@ title core / security  (users, roles, session)
 top to bottom direction
 
 package "org.nonprofit.core.security" as here #F1F8E9 {
-  enum Role {
+  enum Role <<enumeration>> {
     ADMIN
     FINANCE
     STAFF
@@ -50,7 +58,7 @@ package "org.nonprofit.core.security" as here #F1F8E9 {
   }
 }
 
-UserService "1" o-- "*" User
+UserService "1" *-- "0..*" User
 User --> Role
 Session --> "0..1" User : current
 @enduml

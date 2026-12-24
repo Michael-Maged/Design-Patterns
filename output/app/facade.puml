@@ -1,6 +1,14 @@
 ' Written by hand from the Java source on 2026-12-12.
 
 @startuml app_facade
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 ' Folder org.nonprofit.app.facade: the FACADE over the five module services and the users.
 ' Only the important members are shown.
 skinparam classAttributeIconSize 0
@@ -93,13 +101,13 @@ SystemDemo ..> NonProfitFacade
 NonProfitFacade --> DataStore
 NonProfitFacade ..> DashboardSummary : <<creates>>
 NonProfitFacade ..> Session
-DataStore --> DonationService
-DataStore --> VolunteerService
-DataStore --> EventService
-DataStore --> BeneficiaryService
-DataStore --> CommandHistory
-DataStore --> CommunicationService
-DataStore --> UserService
+DataStore *-- DonationService
+DataStore *-- VolunteerService
+DataStore *-- EventService
+DataStore *-- BeneficiaryService
+DataStore *-- CommandHistory
+DataStore *-- CommunicationService
+DataStore *-- UserService
 
 note right of NonProfitFacade
   staffEvent(): Events + Volunteers + Communication

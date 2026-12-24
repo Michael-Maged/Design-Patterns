@@ -7,11 +7,14 @@
 ' Module org.nonprofit.beneficiary: every pattern package with its classes (members hidden).
 ' Generated from the Java source; each package has its own detailed diagram in
 ' output/beneficiary/<package>.puml. Demo and runner classes are left out.
-' Drawing rules: parents above children (realization for interfaces, generalization for classes);
-' only structural links (inheritance and field associations, no method-parameter 'uses' arrows);
-' associations only inside the package, to an abstraction or to a pattern participant of the module;
-' enum/record fields stay attributes;
-' one line per pair of classes; <<creates>> only for factories.
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -33,10 +36,10 @@ package "org.nonprofit.beneficiary.model  (MVC Model (service and data))" as f_m
   class Distribution
   class IdOrder
   class Need
-  enum Urgency
+  enum Urgency <<enumeration>>
 }
 package "org.nonprofit.beneficiary.command  (COMMAND)" as f_command #E0F2F1 {
-  interface BeneficiaryCommand <<Command>>
+  interface BeneficiaryCommand <<interface>> <<Command>>
   class CommandHistory <<Invoker>>
   class HistoryEntry
   class RegisterBeneficiaryCommand <<ConcreteCommand>>
@@ -49,8 +52,8 @@ package "org.nonprofit.beneficiary.command  (COMMAND)" as f_command #E0F2F1 {
   class GiveDirectlyCommand <<ConcreteCommand>>
 }
 package "org.nonprofit.beneficiary.strategy  (STRATEGY)" as f_strategy #EAF2FB {
-  interface AllocationStrategy <<Strategy>>
-  enum AllocationMode
+  interface AllocationStrategy <<interface>> <<Strategy>>
+  enum AllocationMode <<enumeration>>
   class EqualShareAllocation <<ConcreteStrategy>>
   class FirstComeFirstServedAllocation <<ConcreteStrategy>>
   class UrgencyFirstAllocation <<ConcreteStrategy>>
@@ -61,7 +64,7 @@ package "org.nonprofit.beneficiary.templatemethod  (TEMPLATE METHOD)" as f_templ
   class ProgramImpactReport <<ConcreteClass>>
 }
 package "org.nonprofit.core.model" as ext0 #F5F5F5 {
-  interface Audience
+  interface Audience <<interface>>
   abstract class Person
 }
 
@@ -74,8 +77,8 @@ UrgencyFirstAllocation .up.|> AllocationStrategy
 BeneficiaryController --> "1" BeneficiaryService
 BeneficiaryController --> "1" BeneficiaryView
 BeneficiaryController --> "1" CommandHistory
-CommandHistory --> "*" BeneficiaryCommand
-CommandHistory --> "*" HistoryEntry
+CommandHistory o-- "0..*" BeneficiaryCommand
+CommandHistory *-- "0..*" HistoryEntry
 RegisterBeneficiaryCommand .up.|> BeneficiaryCommand
 UpdateBeneficiaryCommand .up.|> BeneficiaryCommand
 RemoveBeneficiaryCommand .up.|> BeneficiaryCommand
@@ -85,7 +88,7 @@ RemoveNeedCommand .up.|> BeneficiaryCommand
 DistributeCommand .up.|> BeneficiaryCommand
 GiveDirectlyCommand .up.|> BeneficiaryCommand
 BeneficiaryCommand ..> BeneficiaryService : receiver
-BeneficiaryService --> "1" AllocationStrategy
+BeneficiaryService o-- "1" AllocationStrategy
 BeneficiaryService --> "1" Audience
 AllocationMode ..> AllocationStrategy : <<creates>>
 @enduml

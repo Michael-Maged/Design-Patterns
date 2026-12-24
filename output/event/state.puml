@@ -1,6 +1,14 @@
 ' Written by hand from the Java source on 2026-12-21.
 
 @startuml event_state
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 ' Folder org.nonprofit.event.state: the STATE pattern.
 ' Event (in event.observer) is the Context and holds the current EventState; each status is a ConcreteState.
 skinparam classAttributeIconSize 0
@@ -46,7 +54,7 @@ package "org.nonprofit.event.observer" as ctx #EEF7EE {
 }
 
 package "org.nonprofit.event.state" as here #E0F2F1 {
-  interface EventState <<State>> {
+  interface EventState <<interface>> <<State>> {
     +{abstract} name(): String
     +upcoming(): boolean
     +register(event: Event, attendee: Attendee, addOns: List<TicketAddOn>): RegistrationResult
@@ -90,7 +98,7 @@ EventController ..> Event : register / list
 EventService ..> Event : delegates
 EventAdminTab ..> Event : open / start / finish / cancel
 
-Event o--> "1" EventState : state
+Event o-- "1" EventState : state
 
 DraftState .up.|> EventState
 OpenState .up.|> EventState

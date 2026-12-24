@@ -7,11 +7,14 @@
 ' Module org.nonprofit.donation: every pattern package with its classes (members hidden).
 ' Generated from the Java source; each package has its own detailed diagram in
 ' output/donation/<package>.puml. Demo and runner classes are left out.
-' Drawing rules: parents above children (realization for interfaces, generalization for classes);
-' only structural links (inheritance and field associations, no method-parameter 'uses' arrows);
-' associations only inside the package, to an abstraction or to a pattern participant of the module;
-' enum/record fields stay attributes;
-' one line per pair of classes; <<creates>> only for factories.
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -31,7 +34,7 @@ package "org.nonprofit.donation.model  (MVC Model (service and data))" as f_mode
   class Campaign
   class DonationForm
   class DonationService <<Model>> <<RealSubject>>
-  enum DonationType
+  enum DonationType <<enumeration>>
   class Donor
 }
 package "org.nonprofit.donation.factorymethod  (FACTORY METHOD)" as f_factorymethod #E8EAF6 {
@@ -45,7 +48,7 @@ package "org.nonprofit.donation.factorymethod  (FACTORY METHOD)" as f_factorymet
   class OnlineDonationCreator <<ConcreteCreator>>
 }
 package "org.nonprofit.donation.proxy  (PROXY)" as f_proxy #FFEBEE {
-  interface DonationOperations <<Subject>>
+  interface DonationOperations <<interface>> <<Subject>>
   class DonationServiceProxy <<Proxy>>
   class AuditEntry
   class AccessDeniedException
@@ -59,7 +62,7 @@ package "org.nonprofit.core.model" as ext0 #F5F5F5 {
   abstract class Person
 }
 package "org.nonprofit.core.observer" as ext1 #F5F5F5 {
-  interface SystemObserver <<Observer>>
+  interface SystemObserver <<interface>> <<Observer>>
 }
 
 CheckDonation -up-|> Donation
@@ -76,12 +79,12 @@ DonationController --> "1" DonationOperations
 DonationService .up.|> DonationOperations
 DonationServiceProxy .up.|> DonationOperations
 DonationServiceProxy --> "1" DonationService
-DonationServiceProxy --> "*" AuditEntry
+DonationServiceProxy *-- "0..*" AuditEntry
 DonationController --> "1" DonationView
 DonationReceipt --> "1" Donation
-DonationService --> "*" Donation
-DonationService --> "*" DonationCreator
-Donor --> "*" Donation
+DonationService o-- "0..*" Donation
+DonationService o-- "0..*" DonationCreator
+Donor o-- "0..*" Donation
 OnlineDonationCreator ..> OnlineDonation : <<creates>>
 CheckDonationCreator ..> CheckDonation : <<creates>>
 InKindDonationCreator ..> InKindDonation : <<creates>>

@@ -3,11 +3,14 @@
 @startuml volunteer_model
 ' Folder org.nonprofit.volunteer.model: every class in this package with its members.
 ' Generated from the Java source; classes from other packages are shown by name only.
-' Drawing rules: parents above children (realization for interfaces, generalization for classes);
-' only structural links (inheritance and field associations, no method-parameter 'uses' arrows);
-' associations only inside the package, to an abstraction or to a pattern participant of the module;
-' enum/record fields stay attributes;
-' one line per pair of classes; <<creates>> only for factories.
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -119,17 +122,17 @@ package "org.nonprofit.volunteer.iterator" as other2 #F5F5F5 {
   class VolunteerCollection <<ConcreteAggregate>>
 }
 package "org.nonprofit.volunteer.strategy" as other1 #F5F5F5 {
-  interface AssignmentStrategy <<Strategy>>
+  interface AssignmentStrategy <<interface>> <<Strategy>>
 }
 
 Volunteer -up-|> Person
 HourEntry --> "1" Task : task
-Task "*" -- "1" Volunteer
-Volunteer --> "*" HourEntry : hourLog
-VolunteerService --> "1" AssignmentStrategy : strategy
-VolunteerService --> "*" Task : tasks
-VolunteerService --> "1" VolunteerCollection : volunteers
-VolunteerCollection o-- "*" Volunteer
+Task "0..*" -- "1" Volunteer
+Volunteer *-- "0..*" HourEntry : hourLog
+VolunteerService o-- "1" AssignmentStrategy : strategy
+VolunteerService o-- "0..*" Task : tasks
+VolunteerService *-- "1" VolunteerCollection : volunteers
+VolunteerCollection o-- "0..*" Volunteer
 
 note as N1
   VolunteerService is also the Strategy Context: it holds

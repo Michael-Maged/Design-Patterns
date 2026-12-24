@@ -1,6 +1,14 @@
 ' Written by hand from the Java source on 2026-12-14.
 
 @startuml donation_proxy
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 ' Folder org.nonprofit.donation.proxy: the PROXY pattern (protection proxy).
 ' Every class in the package with its members; classes from other packages by name only.
 skinparam classAttributeIconSize 0
@@ -19,7 +27,7 @@ package "org.nonprofit.donation.mvc + org.nonprofit.gui.donation" as client #FFF
 }
 
 package "org.nonprofit.donation.proxy" as here #FFEBEE {
-  interface DonationOperations <<Subject>> {
+  interface DonationOperations <<interface>> <<Subject>> {
     +{abstract} addCreator(creator: DonationCreator): void
     +{abstract} getCreator(type: DonationType): DonationCreator
     +{abstract} addDonor(name: String, email: String, phone: String, preferredContact: ContactPreference): Donor
@@ -88,7 +96,7 @@ package "org.nonprofit.donation.model" as model #F3EEF8 {
 
 package "org.nonprofit.core.security" as security #F1F8E9 {
   class Session
-  enum Role
+  enum Role <<enumeration>>
 }
 
 package "java.lang" as jl #F5F5F5 {
@@ -100,7 +108,7 @@ DonationGuiController --> "1" DonationOperations : service
 DonationService .up.|> DonationOperations
 DonationServiceProxy .up.|> DonationOperations
 DonationServiceProxy --> "1" DonationService : realService
-DonationServiceProxy --> "*" AuditEntry : auditLog
+DonationServiceProxy *-- "0..*" AuditEntry : auditLog
 DonationServiceProxy ..> AccessDeniedException : throws
 DonationServiceProxy ..> Session : hasRole(ADMIN, FINANCE)
 AuditEntry --> Role : role

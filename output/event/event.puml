@@ -7,11 +7,14 @@
 ' Module org.nonprofit.event: every pattern package with its classes (members hidden).
 ' Generated from the Java source; each package has its own detailed diagram in
 ' output/event/<package>.puml. Demo and runner classes are left out.
-' Drawing rules: parents above children (realization for interfaces, generalization for classes);
-' only structural links (inheritance and field associations, no method-parameter 'uses' arrows);
-' associations only inside the package, to an abstraction or to a pattern participant of the module;
-' enum/record fields stay attributes;
-' one line per pair of classes; <<creates>> only for factories.
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -34,21 +37,21 @@ package "org.nonprofit.event.model  (MVC Model (service and data))" as f_model #
 }
 package "org.nonprofit.event.simplefactory  (SIMPLE FACTORY)" as f_simplefactory #E8EAF6 {
   class EventFactory <<SimpleFactory>>
-  enum EventType
+  enum EventType <<enumeration>>
   class Fundraiser <<Product>>
   class OutreachProgram <<Product>>
   class Workshop <<Product>>
 }
 package "org.nonprofit.event.observer  (OBSERVER)" as f_observer #EEF7EE {
-  interface EventObserver <<Observer>>
-  interface EventSubject <<Subject>>
+  interface EventObserver <<interface>> <<Observer>>
+  interface EventSubject <<interface>> <<Subject>>
   abstract class Event <<ConcreteSubject>>
   class Attendee <<ConcreteObserver>>
   class EventBusNotifier <<ConcreteObserver>>
-  enum EventChange
+  enum EventChange <<enumeration>>
 }
 package "org.nonprofit.event.state  (STATE)" as f_state #E0F2F1 {
-  interface EventState <<State>>
+  interface EventState <<interface>> <<State>>
   class DraftState <<ConcreteState>>
   class OpenState <<ConcreteState>>
   class FullState <<ConcreteState>>
@@ -57,16 +60,16 @@ package "org.nonprofit.event.state  (STATE)" as f_state #E0F2F1 {
   class CancelledState <<ConcreteState>>
 }
 package "org.nonprofit.event.decorator  (DECORATOR)" as f_decorator #FCE4EC {
-  interface Ticket <<Component>>
+  interface Ticket <<interface>> <<Component>>
   abstract class TicketDecorator <<Decorator>>
   class BasicTicket <<ConcreteComponent>>
   class MealTicket <<ConcreteDecorator>>
   class ParkingTicket <<ConcreteDecorator>>
-  enum TicketAddOn
+  enum TicketAddOn <<enumeration>>
   class VipTicket <<ConcreteDecorator>>
 }
 package "org.nonprofit.core.model" as ext0 #F5F5F5 {
-  interface Audience
+  interface Audience <<interface>>
   abstract class Person
 }
 
@@ -90,14 +93,14 @@ DraftState .up.|> EventState
 FullState .up.|> EventState
 OngoingState .up.|> EventState
 OpenState .up.|> EventState
-Event --> "1" EventState : state
-Event --> "*" EventObserver
-Event --> "*" Ticket
+Event o-- "1" EventState : state
+Event o-- "0..*" EventObserver
+Event *-- "0..*" Ticket
 EventController --> "1" EventService
 EventController --> "1" EventView
-EventService --> "*" Event
-EventService --> "1" EventObserver
-TicketDecorator --> "1" Ticket
+EventService *-- "0..*" Event
+EventService *-- "1" EventObserver
+TicketDecorator o-- "1" Ticket
 EventFactory ..> Fundraiser : <<creates>>
 EventFactory ..> Workshop : <<creates>>
 EventFactory ..> OutreachProgram : <<creates>>

@@ -6,11 +6,14 @@
 @startuml donation_mvc
 ' Folder org.nonprofit.donation.mvc: every class in this package with its members.
 ' Generated from the Java source; classes from other packages are shown by name only.
-' Drawing rules: parents above children (realization for interfaces, generalization for classes);
-' only structural links (inheritance and field associations, no method-parameter 'uses' arrows);
-' associations only inside the package, to an abstraction or to a pattern participant of the module;
-' enum/record fields stay attributes;
-' one line per pair of classes; <<creates>> only for factories.
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -49,10 +52,10 @@ package "org.nonprofit.donation.mvc" as here #FFF8E1 {
   }
 }
 package "org.nonprofit.core.observer" as other0 #F5F5F5 {
-  interface SystemObserver <<Observer>>
+  interface SystemObserver <<interface>> <<Observer>>
 }
 package "org.nonprofit.donation.proxy" as other1 #F5F5F5 {
-  interface DonationOperations <<Subject>>
+  interface DonationOperations <<interface>> <<Subject>>
 }
 
 DonationView .up.|> SystemObserver

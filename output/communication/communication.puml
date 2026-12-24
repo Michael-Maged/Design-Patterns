@@ -8,11 +8,14 @@
 ' Module org.nonprofit.communication: every pattern package with its classes (members hidden).
 ' Generated from the Java source; each package has its own detailed diagram in
 ' output/communication/<package>.puml. Demo and runner classes are left out.
-' Drawing rules: parents above children (realization for interfaces, generalization for classes);
-' only structural links (inheritance and field associations, no method-parameter 'uses' arrows);
-' associations only inside the package, to an abstraction or to a pattern participant of the module;
-' enum/record fields stay attributes;
-' one line per pair of classes; <<creates>> only for factories.
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -34,7 +37,7 @@ package "org.nonprofit.communication.model  (MVC Model (service and data))" as f
   class SentMessage
 }
 package "org.nonprofit.communication.decorator  (DECORATOR)" as f_decorator #FCE4EC {
-  interface MessageContent <<Component>>
+  interface MessageContent <<interface>> <<Component>>
   abstract class ContentDecorator <<Decorator>>
   class FooterDecorator <<ConcreteDecorator>>
   class PlainContent <<ConcreteComponent>>
@@ -42,7 +45,7 @@ package "org.nonprofit.communication.decorator  (DECORATOR)" as f_decorator #FCE
   class UrgentTagDecorator <<ConcreteDecorator>>
 }
 package "org.nonprofit.communication.strategy  (STRATEGY)" as f_strategy #EAF2FB {
-  interface CommunicationChannel <<Strategy>>
+  interface CommunicationChannel <<interface>> <<Strategy>>
   class ChannelSelector <<Context>>
   class EmailChannel <<ConcreteStrategy>>
   class SmsChannel <<ConcreteStrategy>>
@@ -63,7 +66,7 @@ package "org.nonprofit.core.model" as ext0 #F5F5F5 {
   abstract class Person
 }
 package "org.nonprofit.core.observer" as ext1 #F5F5F5 {
-  interface SystemObserver <<Observer>>
+  interface SystemObserver <<interface>> <<Observer>>
 }
 
 CommunicationService .up.|> SystemObserver
@@ -78,10 +81,10 @@ SignatureDecorator -up-|> ContentDecorator
 SmsChannel .up.|> CommunicationChannel
 SocialMediaChannel .up.|> CommunicationChannel
 UrgentTagDecorator -up-|> ContentDecorator
-ChannelSelector --> "1" CommunicationChannel
+ChannelSelector *-- "1" CommunicationChannel
 CommunicationController --> "1" CommunicationService
 CommunicationController --> "1" CommunicationView
-ContentDecorator --> "1" MessageContent
+ContentDecorator o-- "1" MessageContent
 Message --> "1" Person
 FacebookAdapter --> "1" FacebookGraphApi
 SendGridEmailAdapter --> "1" SendGridClient

@@ -7,11 +7,14 @@
 ' Updated by hand on 2026-12-12: ChannelSelector now hands out the ADAPTER channels (see adapter.puml).
 ' Folder org.nonprofit.communication.strategy: every class in this package with its members.
 ' Generated from the Java source; classes from other packages are shown by name only.
-' Drawing rules: parents above children (realization for interfaces, generalization for classes);
-' only structural links (inheritance and field associations, no method-parameter 'uses' arrows);
-' associations only inside the package, to an abstraction or to a pattern participant of the module;
-' enum/record fields stay attributes;
-' one line per pair of classes; <<creates>> only for factories.
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam nodesep 35
@@ -23,7 +26,7 @@ title communication / strategy  (STRATEGY)
 top to bottom direction
 
 package "org.nonprofit.communication.strategy" as here #EAF2FB {
-  interface CommunicationChannel <<Strategy>> {
+  interface CommunicationChannel <<interface>> <<Strategy>> {
     +{abstract} send(message: Message): String
     +{abstract} name(): String
     +decorate(content: MessageContent, organisation: String): MessageContent
@@ -61,7 +64,7 @@ package "org.nonprofit.communication.strategy" as here #EAF2FB {
 EmailChannel .up.|> CommunicationChannel
 SmsChannel .up.|> CommunicationChannel
 SocialMediaChannel .up.|> CommunicationChannel
-ChannelSelector --> "1" CommunicationChannel : email, sms, social
+ChannelSelector *-- "1" CommunicationChannel : email, sms, social
 
 note as N1
   <b>STRATEGY</b>: CommunicationChannel; ChannelSelector picks

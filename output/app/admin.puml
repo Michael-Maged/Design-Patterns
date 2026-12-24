@@ -1,6 +1,14 @@
 ' Written by hand from the Java source on 2026-12-12.
 
 @startuml app_admin
+' Drawing rules (Lab 1, UML class diagrams):
+' class box = name / attributes / operations; visibility + public, - private, # protected, ~ package;
+' generalization (solid line, hollow triangle) for extends; realization (dashed line, hollow triangle) for implements;
+' composition (filled diamond) when the whole creates and owns the part and the part dies with it;
+' aggregation (hollow diamond) when the whole holds parts that live on their own (passed in, shared or swappable);
+' directed association (solid arrow) when a class only keeps a reference to another;
+' dependency (dashed arrow, labelled) for <<creates>> and other uses that are not fields;
+' multiplicity 1, 0..1, 0..*, 1..*; interfaces marked <<interface>>, enums <<enumeration>>, abstract names in italics.
 ' Folder org.nonprofit.app.admin (console) and org.nonprofit.gui.admin (JavaFX):
 ' sign-in and the admin pages, both MVC screens that work through the NonProfitFacade.
 skinparam classAttributeIconSize 0
@@ -25,7 +33,7 @@ package "org.nonprofit.app.admin (console)" #FFF8E1 {
 }
 
 package "org.nonprofit.gui.admin (JavaFX)" #FCE4EC {
-  interface AdminTab {
+  interface AdminTab <<interface>> {
     +title(): String
     +content(): Node
     +refresh(): void
@@ -60,7 +68,7 @@ package "org.nonprofit.gui.volunteer (JavaFX)" #E0F2F1 {
   class VolunteerAdminTab <<Controller>>
   class VolunteerAdminPanel <<View>>
 }
-interface VolunteerAggregate <<Aggregate>>
+interface VolunteerAggregate <<interface>> <<Aggregate>>
 
 class NonProfitFacade <<Facade>>
 
@@ -72,20 +80,20 @@ AdminTab <|.. DashboardTab
 AdminTab <|.. UsersTab
 AdminTab <|.. CommunicationAdminTab
 AdminTab <|.. VolunteerAdminTab
-VolunteerAdminTab --> VolunteerAdminPanel
+VolunteerAdminTab *-- VolunteerAdminPanel
 VolunteerAdminTab --> VolunteerAggregate
-CommunicationAdminTab --> CommunicationAdminPanel
+CommunicationAdminTab *-- CommunicationAdminPanel
 CommunicationAdminTab --> CommunicationService
 AdminTab <|.. BeneficiaryAdminTab
-BeneficiaryAdminTab --> BeneficiaryAdminPanel
+BeneficiaryAdminTab *-- BeneficiaryAdminPanel
 BeneficiaryAdminTab --> CommandHistory : undo / redo
 BeneficiaryAdminTab ..> NonProfitFacade : beneficiaryHistoryLog()
 AdminTab <|.. EventAdminTab
-EventAdminTab --> EventAdminPanel
+EventAdminTab *-- EventAdminPanel
 EventAdminTab --> Event : open / start / finish / cancel
 EventAdminTab ..> NonProfitFacade : eventsForAdmin(), openEvent() ...
-AdminPanel o-- "*" AdminTab
-UsersTab --> UsersPanel
+AdminPanel o-- "0..*" AdminTab
+UsersTab *-- UsersPanel
 UsersTab --> NonProfitFacade
 DashboardTab --> NonProfitFacade
 LoginScreen --> NonProfitFacade
