@@ -22,7 +22,7 @@ This README is the team's **task sheet**. Each student owns one module and adds 
 | Client requirements | ✅ Done | `docs/SRS.docx` |
 | CRUD lookup tables | ✅ Done | Create / read / update / delete screens for donors, volunteers, tasks, events, beneficiaries and needs (console + GUI) |
 
-### Phase 2 (code implementation): done (every pattern and every admin tab is in; `App --demo` runs all 19 sections)
+### Phase 2 (code implementation): done (every pattern and every admin tab is in; `App --demo` runs all 20 sections)
 
 | Rubric item (1 mark each) | Status | Owner |
 |---|---|---|
@@ -188,12 +188,13 @@ Singleton (`DataStore`, `EventBus`), Observer (`EventBus`), MVC main menu + Java
 - ✅ Proxy denied: `App --demo` section 16 (**PROXY**), and the Donations admin tab is plugged in.
 - ✅ Command undo: `App --demo` section 17 (**COMMAND**), and the Beneficiaries admin tab is plugged in.
 - ✅ State transitions: `App --demo` section 18 (**STATE**), and the Events admin tab is plugged in.
-- ⏳ When the other patterns are merged: add a demo section each (Iterator browse, Adapter send) if missing, then do the final clean build + demo + GUI click-through.
+- ✅ Adapter send: `App --demo` section 14 (**ADAPTER**). Iterator browse: section 19 (**ITERATOR**). MVC moved to the end (section 20) and signs in as admin itself.
+- ✅ Final clean build + `App --demo` + every module demo run without errors.
 
 ### Done when
 - [x] Logging in as `STAFF` hides the admin window, and logging in as `ADMIN` shows it.
 - [x] The main menu and dashboard work through `NonProfitFacade` only.
-- [ ] `App --demo` shows all 13 patterns (10 have a section now, Proxy and Command included; waiting on Adapter, Iterator and State).
+- [x] `App --demo` shows all 13 patterns (20 sections).
 - [x] Clean build + demo + GUI run without errors (as of this branch).
 
 **How to explain it:** *"The façade gives one simple interface to a complicated set of subsystems. The UI calls one method and the façade coordinates Donation, Volunteer, Event and Communication behind it."*
@@ -283,7 +284,7 @@ A **"Test channel"** button that sends a sample message through a chosen adapter
 - **Adapters** (`adapter/`): each turns `send(Message)` into its client's call (HTML body for SendGrid, one 160-character text for Twilio, a payload map for Facebook) and turns the client's failure into the `IllegalArgumentException` our code expects. `name()` says which provider sent it: `Email (SendGrid)`, `SMS (Twilio)`, `Social (Facebook)`.
 - **Wiring:** `ChannelSelector` hands out the three adapters in place of `EmailChannel` / `SmsChannel` / `SocialMediaChannel` (kept as the original concrete strategies). `CommunicationService`, Strategy and Decorator did not change.
 - **Test a channel:** `CommunicationService.testChannel(ContactPreference)` sends a sample to a built-in test contact; also `NonProfitFacade.testChannel(...)` (for the "Adapter send" demo section), console menu option **5. Test a channel**, and the GUI admin tab `gui.communication.CommunicationAdminTab` (channel picker, Test channel, provider log with a count per provider).
-- **Demo:** `CommunicationDemo` section 6 sends through each provider and shows SendGrid's status 400 becoming a skipped message.
+- **Demo:** `CommunicationDemo` section 6 and `App --demo` section 14 (**ADAPTER**) send through each provider and show SendGrid's status 400 becoming a skipped message.
 - **Diagrams:** `output/communication/adapter.puml` added; `strategy`, `model`, `mvc`, `communication`, `overall/overall` and `app/admin` updated. The `.svg` files still need regenerating.
 
 ### Done when
