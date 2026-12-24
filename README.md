@@ -91,7 +91,7 @@ A read-only **audit log** view from the proxy (time, user, operation, allowed / 
 - **Wiring:** `DataStore` wraps its `DonationService` in the proxy (`getDonationOperations()`). `NonProfitFacade.donations()` returns the proxy as `DonationOperations`; `donationAuditLog()` / `deniedDonationAttempts()` (admin only) give the log. `DonationController` and `DonationGuiController` only know `DonationOperations`. `SampleData`, `recordDonation` and `dashboardSummary` still use the real service (`getDonationService()`), so sample data is never blocked.
 - **Admin tab:** `gui.donation.DonationAdminTab` (+ `DonationAdminPanel`): read-only audit log table (time, user, role, operation, result), newest first, with **Show denied only** and **Refresh**.
 - **Demo:** `DonationDemo` section 7 and `App --demo` section 16 (**PROXY**, last so the earlier sections are unchanged): volunteer is denied `removeDonor` and `makeTaxStatement`, admin removes the donor, finance prints the tax statement, then the audit log with both allowed and denied lines.
-- **Diagrams:** `output/donation/proxy.puml` added; `donation`, `model`, `mvc`, `overall/overall`, `app/facade` and `app/singleton` updated. The `.svg` files still need regenerating.
+- **Diagrams:** `output/donation/proxy.puml` added; `donation`, `model`, `mvc`, `overall/overall`, `app/facade` and `app/singleton` updated, and their `.svg` files rendered.
 
 ### Done when
 - [x] A volunteer-role user who tries to delete a donor sees "Access denied". An admin can delete.
@@ -184,7 +184,7 @@ Singleton (`DataStore`, `EventBus`), Observer (`EventBus`), MVC main menu + Java
 #### D. All system working (ongoing)
 - ✅ `SampleData` has one user per role.
 - ✅ `App --demo` has a **FACADE** section (sign-in, access denied, user CRUD, `staffEvent`, `registerAttendee`, dashboard) and the scripted main menu also opens Admin.
-- ✅ Diagrams: `output/app/facade.puml`, `output/app/admin.puml`, `output/core/security.puml`, and `output/overall/overall.puml` updated. The `.svg` files next to them still need regenerating with PlantUML.
+- ✅ Diagrams: `output/app/facade.puml`, `output/app/admin.puml`, `output/core/security.puml`, `output/app/app.puml`, `output/core/core.puml` and `output/overall/overall.puml` updated, and every `.svg` rendered.
 - ✅ Proxy denied: `App --demo` section 16 (**PROXY**), and the Donations admin tab is plugged in.
 - ✅ Command undo: `App --demo` section 17 (**COMMAND**), and the Beneficiaries admin tab is plugged in.
 - ✅ State transitions: `App --demo` section 18 (**STATE**), and the Events admin tab is plugged in.
@@ -284,7 +284,7 @@ A **"Test channel"** button that sends a sample message through a chosen adapter
 - **Wiring:** `ChannelSelector` hands out the three adapters in place of `EmailChannel` / `SmsChannel` / `SocialMediaChannel` (kept as the original concrete strategies). `CommunicationService`, Strategy and Decorator did not change.
 - **Test a channel:** `CommunicationService.testChannel(ContactPreference)` sends a sample to a built-in test contact; also `NonProfitFacade.testChannel(...)` (for the "Adapter send" demo section), console menu option **5. Test a channel**, and the GUI admin tab `gui.communication.CommunicationAdminTab` (channel picker, Test channel, provider log with a count per provider).
 - **Demo:** `CommunicationDemo` section 6 sends through each provider and shows SendGrid's status 400 becoming a skipped message.
-- **Diagrams:** `output/communication/adapter.puml` added; `strategy`, `model`, `mvc`, `communication`, `overall/overall` and `app/admin` updated. The `.svg` files still need regenerating.
+- **Diagrams:** `output/communication/adapter.puml` added; `strategy`, `model`, `mvc`, `communication`, `overall/overall` and `app/admin` updated, and their `.svg` files rendered.
 
 ### Done when
 - [x] Messages go out through the three adapters, and the log shows which provider sent each one.
@@ -401,10 +401,10 @@ java --module-path lib\javafx-sdk-21\lib --add-modules javafx.controls --enable-
 
 PlantUML files live in **`output/`**: one per pattern folder (`output/<module>/<folder>.puml`), one per module (`output/<module>/<module>.puml`) and `output/overall/overall.puml` for the whole system. They are kept up to date by hand, so when your code changes, update your diagram too. View them with the VS Code *PlantUML* extension or check them with `plantuml -checkonly output/**/*.puml`.
 
-The Proxy diagram is `output/donation/proxy.puml`. The `.svg` files were not regenerated for it or for the diagrams the Proxy work changed (`output/donation/donation`, `model`, `mvc`, `output/overall/overall`, `output/app/facade`, `output/app/singleton`), so render them with PlantUML before submitting.
+Every `.puml` has an up-to-date `.svg` next to it. The Phase 2 pattern diagrams are `output/donation/proxy`, `output/volunteer/iterator`, `output/event/state`, `output/beneficiary/command`, `output/communication/adapter`, `output/app/facade` and `output/app/admin` (with `output/core/security`). If you change a `.puml`, render its `.svg` again. Without Graphviz, the jar that ships with the VS Code PlantUML extension works:
 
-The State diagram is `output/event/state.puml`. Its `.svg` and the ones for the diagrams the State work changed (`output/event/event`, `model`, `observer`, `output/app/admin`, `output/app/facade`, `output/overall/overall`) have been rendered.
-
-The Command diagram is `output/beneficiary/command.puml`. Its `.svg` and the ones for the diagrams the Command work changed (`output/beneficiary/beneficiary`, `model`, `mvc`, `output/overall/overall`, `output/app/facade`, `output/app/singleton`, `output/app/admin`) have been rendered.
+```bash
+java -jar ~/.vscode/extensions/jebbs.plantuml-*/plantuml.jar -pipe -tsvg -Playout=smetana < output/donation/proxy.puml > output/donation/proxy.svg
+```
 
 Original design notes: [`docs/superpowers/specs/2026-10-24-nonprofit-system-design.md`](docs/superpowers/specs/2026-10-24-nonprofit-system-design.md).
