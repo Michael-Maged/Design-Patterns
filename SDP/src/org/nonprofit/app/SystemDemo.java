@@ -23,7 +23,13 @@ import org.nonprofit.communication.mvc.CommunicationController;
 import org.nonprofit.communication.model.CommunicationService;
 import org.nonprofit.communication.mvc.CommunicationView;
 import org.nonprofit.communication.model.SentMessage;
+import org.nonprofit.communication.adapter.TwilioSmsAdapter;
+import org.nonprofit.communication.adapter.external.TwilioClient;
+import org.nonprofit.communication.adapter.external.TwilioResponse;
+import org.nonprofit.communication.model.Message;
+import org.nonprofit.communication.strategy.CommunicationChannel;
 import org.nonprofit.core.model.ContactPreference;
+import org.nonprofit.core.model.Person;
 import org.nonprofit.core.observer.EventBus;
 import org.nonprofit.donation.model.Campaign;
 import org.nonprofit.donation.factorymethod.Donation;
@@ -64,10 +70,12 @@ import org.nonprofit.app.mvc.MainMenuView;
  * The scripted, non-interactive walkthrough run by {@code App --demo}.
  * Every step calls the module services from the {@link DataStore} and prints
  * evidence of each pattern: Singleton, Factory / Factory Method, Strategy,
- * Decorator, Observer, Template Method, Facade (with sign-in and the admin
- * checks), MVC (the main menu driven by scripted input), Proxy (the
- * donation service's role check and audit log) and, last, Command (undo and
- * redo of beneficiary changes). Dates are fixed, so the output is the same every run.
+ * Decorator, Observer, Template Method, Adapter (the SendGrid, Twilio and
+ * Facebook providers behind one channel interface), Facade (with sign-in and
+ * the admin checks), Proxy (the donation service's role check and audit log),
+ * Command (undo and redo of beneficiary changes), State (event statuses),
+ * Iterator (walking the volunteers) and, last, MVC (the main menu driven by
+ * scripted input). Dates are fixed, so the output is the same every run.
  * The model classes print nothing: after each step the demo prints what
  * Communication sent and the attendees' new inbox notes ({@link #show()}).
  */
@@ -105,12 +113,13 @@ public final class SystemDemo {
         events();
         beneficiaries();
         communication();
+        adapter();
         facade();
-        mvc();
         proxy();
         command();
         state();
         iterator();
+        mvc();
     }
 
     // ---- Singleton ----
@@ -334,6 +343,45 @@ public final class SystemDemo {
         }
     }
 
+    // ---- Adapter ----
+
+    /**
+     * The three providers (SendGrid, Twilio, Facebook) each have their own API.
+     * An adapter per provider makes it look like our CommunicationChannel, so
+     * Strategy and Decorator above used them without knowing.
+     */
+    private void adapter() {
+        heading("ADAPTER - SendGrid, Twilio and Facebook behind our CommunicationChannel interface");
+        TwilioClient twilio = new TwilioClient("AC-demo", "+15005550006");
+        TwilioResponse raw = twilio.createMessage("+20100000002", "Hello from the raw Twilio API");
+        System.out.println("  Twilio's own API: createMessage(to, body) returns a TwilioResponse with status \""
+                + raw.getStatus() + "\" - not our send(Message).");
+        CommunicationChannel sms = new TwilioSmsAdapter(twilio);
+        Person omar = new Contact("P-ADP", "Omar Khaled", "omar@example.org", "+20100000002", ContactPreference.SMS);
+        System.out.println("  Wrapped in TwilioSmsAdapter it is a CommunicationChannel named \"" + sms.name() + "\":");
+        System.out.println(sms.send(new Message(omar, "Reminder", "See you at the Food Drive on Saturday.")));
+
+        System.out.println("  Channels the system uses: " + String.join(", ", communication.channelNames()));
+        int before = logSize();
+        for (ContactPreference channel : ContactPreference.values()) {
+            facade.testChannel(channel); // what the Communication admin tab's "Test channel" button calls
+        }
+        sent(before, ContactPreference.values().length);
+
+        System.out.println("  SendGrid answers a bad address with status 400; the adapter turns it into our error:");
+        Person typo = new Contact("P-TYPO", "Laila Samir", "laila.example.org", null, ContactPreference.EMAIL);
+        before = logSize();
+        communication.send(typo, "Hello", "Thanks for supporting our winter drive.", false, null);
+        sent(before, 0);
+    }
+
+    /** A person who is only a message recipient, for the Adapter section. */
+    private static final class Contact extends Person {
+        Contact(String id, String name, String email, String phone, ContactPreference preference) {
+            super(id, name, email, phone, preference);
+        }
+    }
+
     // ---- Facade (and sign-in / admin) ----
 
     /**
@@ -407,6 +455,7 @@ public final class SystemDemo {
      */
     private void mvc() {
         heading("MVC - the main menu (MainMenuController + MainMenuView) over the module services");
+        System.out.println("  Signed in as " + facade.login("admin", "admin123") + ", so the menu offers 6. Admin");
         String typed = String.join("\n",
                 "1", "1", "0",        // Donations > List donors > Back
                 "abc",                // a bad choice is refused and the menu comes back
@@ -668,7 +717,7 @@ public final class SystemDemo {
 
     // ---- Iterator ----
 
-    /** Runs last and only reads, so the counts printed by the earlier sections are not affected. */
+    /** Only reads, so the counts printed by the earlier sections are not affected. */
     private void iterator() {
         heading("ITERATOR - one volunteer collection, walked in different ways");
         VolunteerAggregate all = facade.volunteers().getVolunteers();
